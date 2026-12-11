@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { basename, dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-const base='https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/';
+const base='https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/';
 const animated='startshape SCENE\nduration 2\nfps 1\nrule SCENE : MOVE { BALL { R .95 G .55 B .2 } }\nrule MOVE fps 1 { FRAME {} FRAME { x 1 } FRAME {} }';
 const flags=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-unsafe-webgpu','--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface'];
 function payload(html,id,value) { return html.replace(new RegExp(`(<script id="${id}" type="application/json">)[\\s\\S]*?(</script>)`),(_m,a,b)=>a+JSON.stringify(value).replace(/</g,'\\u003c')+b); }

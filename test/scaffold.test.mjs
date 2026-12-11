@@ -67,7 +67,7 @@ test('[PLG-R002] viewer contains valid standalone JavaScript and safely encoded 
 test('[PLG-R003] development bundle configuration is HTTPS and release boundaries are documented', async () => {
   const html = await read('skills/modeler/assets/viewer.html');
   const endpoint = html.match(/const LIBRARY_URL = '([^']+)'/)?.[1];
-  assert.equal(endpoint, 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js');
+  assert.equal(endpoint, 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js');
   const readme = await read('README.md');
   assert.match(readme, /mutable/);
   assert.match(readme, /unverified/i);
@@ -88,15 +88,16 @@ test('[PLG-R004] compact SPA has standalone valid code and safely encoded studio
   assert.equal(scripts.length, 1);
   new Script(scripts[0][1]);
   assert.ok(!html.includes('<textarea'));
-  assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/@longknot\/modeler@0\.1\.1\/dist\/modeler\.umd\.js/);
+  assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/@longknot\/modeler@latest\/dist\/modeler\.umd\.js/);
 });
 
-test('[PLG-R005] both templates pin the GPU module to the same release as the UMD core', async () => {
+test('[PLG-R005] both templates use the latest selector for the GPU module and UMD core', async () => {
   for (const asset of ['viewer.html', 'embedded-viewer.html']) {
     const html = await read(`skills/modeler/assets/${asset}`);
     const core = html.match(/const LIBRARY_URL = '([^']+)'/)?.[1];
     const render = html.match(/const RENDERER_URL = '([^']+)'/)?.[1];
     assert.ok(render, `Missing GPU factory module in ${asset}`);
+    assert.equal(core, 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js');
     assert.equal(render, new URL('render.js', core).href);
   }
 });

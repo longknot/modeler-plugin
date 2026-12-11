@@ -1,3 +1,4 @@
+import { libraryVersion } from './library-fixture.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -26,14 +27,14 @@ test('[PLG-R002] real UMD renders, diagnoses, orbits, resizes and cleans up; fai
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const context = await browser.newContext();
     await context.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }));
-    const endpoint = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js';
+    const endpoint = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js';
     await context.route(endpoint, route => route.fulfill({ contentType: 'text/javascript', body: bundle }));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'Compiled');
-    assert.equal(await page.evaluate(() => Modeler.VERSION), '0.1.1');
+    assert.equal(await page.evaluate(() => Modeler.VERSION), libraryVersion(bundle));
     // Canvas pixels are read synchronously after recompile to retain the draw buffer.
     const result = await page.evaluate(() => {
       const factory = Modeler.createModeler;
@@ -134,7 +135,7 @@ test('[PLG-R004] compact SPA renders at full viewport with capped DPR, controls,
   const { chromium } = await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
   const bundle = await readFile(process.env.MODELER_TEST_BUNDLE, 'utf8');
   const html = await readFile(new URL('../skills/modeler/assets/embedded-viewer.html', import.meta.url), 'utf8');
-  const endpoint = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js';
+  const endpoint = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js';
   const withSource = source => html.replace(/(<script id="model-source" type="application\/json">)[\s\S]*?(<\/script>)/,
     (_match, open, close) => open + JSON.stringify(source).replace(/</g, '\\u003c') + close);
   const hostile = 'startshape X\n</script><script>globalThis.injected=true</script>';
@@ -178,7 +179,7 @@ test('[PLG-R004] compact SPA renders at full viewport with capped DPR, controls,
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
     await page.waitForFunction(() => document.querySelector('canvas').dataset.state === 'compiled');
-    assert.equal(await page.evaluate(() => Modeler.VERSION), '0.1.1');
+    assert.equal(await page.evaluate(() => Modeler.VERSION), libraryVersion(bundle));
     assert.ok(await page.evaluate(() => probe.colored > 20));
     assert.equal(await page.evaluate(() => probe.glError), 0);
     assert.equal(await page.locator('#error').isVisible(), false);

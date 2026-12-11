@@ -29,20 +29,22 @@ The optional editor is at:
 
 http://localhost:8080/skills/modeler/assets/viewer.html
 
-Both templates load the exact npm-version classic script:
+Both templates load the latest-tag classic script:
 
-https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js
+https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js
 
 It exposes Modeler.createModeler. Both templates prefer WebGPU raster rendering:
-when navigator.gpu exists, they dynamically import the same version's
+when navigator.gpu exists, they dynamically import the same selector's
 `dist/render.js` ESM entrypoint and inject its backend into the core API. The
 render module loads sibling ESM chunks from jsDelivr. If WebGPU is absent or
 startup fails or exceeds 10 seconds, they use WebGL2. A separate candidate canvas
 keeps a failed WebGPU context from blocking fallback. Compiler errors and device
 loss after startup do not switch backends.
 
-@latest and branch-based URLs are mutable; keep both pins stable through model
-edits. Update both templates and the API reference deliberately when upgrading.
+@latest follows npm releases and is mutable, so an existing generated viewer
+can load newer code on a later visit. Keep the same selector in both core and
+renderer URLs; CDN propagation can temporarily differ between requests. Use
+matching explicit versions if reproducible loading is needed.
 This CDN replaces the custom-domain bundle URL excluded by the script policy
 observed in the supplied ChatGPT preview diagnostic.
 
@@ -100,7 +102,7 @@ Use Node.js 20 or later. No installation or sibling checkout is required:
 npm run check
 ```
 
-The real-browser suite is separate and needs the complete version 0.1.1 `dist/`
+The real-browser suite is separate and needs the complete matching library `dist/`
 directory (UMD, render.js and its ESM chunks), an installed Playwright module and
 its Chromium browser. Supply absolute paths. In the current sibling workspace,
 for example:
@@ -111,7 +113,8 @@ MODELER_PLAYWRIGHT_MODULE="$(realpath ../modeler-v2/node_modules/playwright/inde
 npm run test:browser
 ```
 
-These tests substitute those local files for the hosted URLs and use software
+The tests verify the supplied UMD fixture's exported version rather than assuming
+which release @latest resolves to. They substitute those local files for the hosted URLs and use software
 WebGPU and WebGL2 under a representative CSP allowing inline and jsDelivr scripts.
 They exercise backend selection, initialization rejection/timeouts, isolated
 canvas fallback, late resource cleanup, compilation/rendering, malformed-source diagnostics,

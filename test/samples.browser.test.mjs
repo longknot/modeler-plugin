@@ -1,3 +1,4 @@
+import { libraryVersion } from './library-fixture.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -6,7 +7,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const skill = new URL('../skills/modeler/', import.meta.url);
-const base = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/';
+const base = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/';
 const names = ['ring', 'mushroom-colony', 'jellyfish-medusa', 'tendrils', 'solar-system', 'aurora-humanoid', 'spring'];
 const durations = { tendrils: 16, 'solar-system': 12, 'aurora-humanoid': 8 };
 const flags = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--use-vulkan=swiftshader', '--enable-features=Vulkan', '--disable-vulkan-surface'];
@@ -31,7 +32,7 @@ async function harness(run, instrument = '') {
       const body = filename === 'modeler.umd.js' ? bundle + instrument : await readFile(resolve(dist, filename), 'utf8');
       await route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
     });
-    await run({ context, pages, origin: `http://127.0.0.1:${server.address().port}` });
+    await run({ context, pages, fixtureVersion: libraryVersion(bundle), origin: `http://127.0.0.1:${server.address().port}` });
   } finally {
     await browser?.close();
     server.closeAllConnections();
@@ -45,12 +46,12 @@ test('[PLG-R006] [PLG-R015] [PLG-R007] all bundled samples and four recipes rend
   const recipes = [...language.matchAll(/```text\n([\s\S]*?)```/g)].map(([, source], i) => ({ name: `recipe-${i+1}`, source }));
   assert.equal(recipes.length, 4);
   assert.equal((await readdir(new URL('assets/samples/', skill))).length, 7);
-  await harness(async ({ context, origin }) => {
+  await harness(async ({ context, origin, fixtureVersion }) => {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
-    assert.equal(await page.evaluate(() => Modeler.VERSION), '0.1.1');
+    assert.equal(await page.evaluate(() => Modeler.VERSION), fixtureVersion);
     for (const technology of ['webgl2', 'webgpu']) {
       for (const model of [...models, ...recipes]) {
         const result = await page.evaluate(async ({model,technology,base}) => {

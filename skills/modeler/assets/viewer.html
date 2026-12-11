@@ -100,9 +100,9 @@
 <script id="viewer-options" type="application/json">{"autoplay":false}</script>
 <script>
 (() => {
-  // Exact npm-version CDN URL; keep both viewer templates on the same release.
-  const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js';
-  const RENDERER_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/render.js';
+  // Mutable npm latest tag; keep both templates on matching CDN selectors.
+  const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js';
+  const RENDERER_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/render.js';
   let canvas = document.querySelector('canvas');
   const container = document.querySelector('#preview');
   const source = document.querySelector('#source');

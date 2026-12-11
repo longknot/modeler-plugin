@@ -1,10 +1,12 @@
 # Browser API used by this starter
 
-Pinned script: https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js
+Latest-tag script: https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js
 
 Load as a classic script, then use the global Modeler. This UMD resource is not
-an ES module. Both templates target npm version 0.1.1. Keep the exact version
-stable across model edits; @latest and branch URLs are mutable.
+an ES module. Both templates use the npm @latest selector. Preserve matching selectors
+across model edits. This tag is mutable: existing viewers can load newer
+releases later, and CDN propagation can temporarily differ between requests.
+Use matching explicit versions when reproducibility is required.
 
 The compact embedded-viewer.html is the default output template; viewer.html
 provides the optional source editor. Dimensions are positive CSS pixels and the
@@ -33,7 +35,7 @@ in the example above is WebGL2. Both plugin templates explicitly prefer WebGPU:
 
 ```js
 const { createWebGPUBackend } = await import(
-  'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/render.js'
+  'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/render.js'
 );
 const backend = await createWebGPUBackend(candidateCanvas);
 const view = Modeler.createModeler({ backend });
@@ -41,7 +43,7 @@ const view = Modeler.createModeler({ backend });
 ```
 
 The UMD global does not export the WebGPU factory. Its ESM entrypoint imports
-sibling version-pinned chunks. Preserve the full template startup helper: it
+sibling module chunks. Preserve the full template startup helper: it
 tries an isolated canvas only when navigator.gpu exists, adopts it after success,
 and falls back to `createModeler({ element: canvas })` on the untouched original
 canvas if import/backend/view creation fails or exceeds 10 seconds after the core

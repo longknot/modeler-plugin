@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {basename,dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {test} from 'node:test';
-const base='https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/';
+const base='https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/';
 for(const asset of ['embedded-viewer.html','viewer.html'])test(`[PLG-R016] [PLG-R017] ${asset} selects real backends and native 256-sample tracing transactionally`,async()=>{
  const {chromium}=await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
  const dist=dirname(resolve(process.env.MODELER_TEST_BUNDLE)),html=await readFile(new URL(`../skills/modeler/assets/${asset}`,import.meta.url),'utf8');

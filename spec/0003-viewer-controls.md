@@ -29,7 +29,7 @@ The host ChatGPT preview menu is not part of this application.
 
 ## Goals and Non-goals
 
-Keep both templates single-file and preserve renderer selection, pins, source
+Keep both templates single-file and preserve renderer selection, CDN selectors, source
 encoding, resizing, diagnostics and the owner's desktop compatibility evidence.
 No host menu modification, server, clipboard access, publication, automatic
 looping, icon font/runtime dependency or library API change.
@@ -149,3 +149,5 @@ new export controls require their own eventual client check after local validati
 - 2026-12-11 — Original-icon amendment In review at owner request to reduce repeated HTML attribution overhead. PLG-R012 replaces the Lucide-specific mandate with original geometric SVGs; removal of notices is conditional on replacing/removing all corresponding third-party artwork. Requirement ID and accessibility/no-network/behavior guarantees retained. Existing templates and license-presence tests deliberately remain unchanged for this specification-only task; implementation and new conformance evidence are pending. Earlier Verified entries describe the prior revision.
 
 - 2026-12-11 — Original-icon amendment Approved under ADR-0009 after authoring checklist self-review and independent spec review PASS. The migration is bounded and testable, preserves control behavior/accessibility and requires replacement artwork rather than removal of required notices. npm run check and git diff --check pass against the unchanged current implementation; these checks do not establish conformance to the pending original-icon amendment. Browser verification is deferred until implementation.
+
+- 2026-12-11 — Owner-authorized latest-tag amendment in SPEC-0001 replaces the active CDN pin wording here with CDN selectors. Controls/accessibility/lifecycle requirements remain unchanged.

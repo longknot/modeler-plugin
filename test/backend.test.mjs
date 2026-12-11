@@ -5,10 +5,10 @@ import { basename, dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-const base = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/';
+const base = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/';
 for (const asset of ['embedded-viewer.html', 'viewer.html']) {
   test(`[PLG-R005] ${asset} selects WebGPU and recovers from startup failures without leaking resources`, async () => {
-    assert.ok(process.env.MODELER_TEST_BUNDLE && process.env.MODELER_PLAYWRIGHT_MODULE, 'Supply full version 0.1.1 dist and Playwright paths from README.md');
+    assert.ok(process.env.MODELER_TEST_BUNDLE && process.env.MODELER_PLAYWRIGHT_MODULE, 'Supply a full matching dist and Playwright paths from README.md');
     const { chromium } = await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
     const dist = dirname(resolve(process.env.MODELER_TEST_BUNDLE));
     const bundle = await readFile(process.env.MODELER_TEST_BUNDLE, 'utf8');

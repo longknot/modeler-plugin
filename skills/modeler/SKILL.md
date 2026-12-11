@@ -49,14 +49,15 @@ never call play after a failed compile. See [api.md](references/api.md). Keep th
 compact template's lighting rules unless the requested scene supplies its own
 lighting.
 
-Both templates load the exact version-pinned classic-script bundle:
-https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js
-Keep that dependency stable across model edits; @latest and branch URLs are
-mutable. Change the tested library version deliberately in both templates and
-the API reference when upgrading.
+Both templates load the latest-tag classic-script bundle:
+https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js
+Keep the @latest selector consistent in both templates and references across
+model edits. This mutable npm tag follows published releases, so an existing
+viewer may load newer code on a later visit. For reproducible output, the user
+may instead request matching explicit version URLs for both core and renderer.
 
 Preserve the templates' WebGPU-first startup: they dynamically import the same
-version's `dist/render.js` ESM factory when navigator.gpu exists. An isolated
+selector's `dist/render.js` ESM factory when navigator.gpu exists. An isolated
 candidate canvas and 10-second startup budget allow WebGL2 fallback when the API
 is absent, loading fails or backend/view initialization fails. Keep this policy
 during model edits. Compiler errors and device loss after startup do not switch
@@ -84,7 +85,7 @@ Preserve `attachOrbitControls(view, canvas, { invertY: true })` so vertical
 mouse rotation matches the webapp. Do not add browser/backend-specific flips.
 
 
-Preserve the backend selector and its pinned factories. Ray tracing uses uncapped
+Preserve the backend selector and its CDN factories. Ray tracing uses uncapped
 native DPR, progressive shadows, neutral environment lighting and 256 samples
 for preview/capture. Switches reset camera/time and pause playback; failures
 retain the previous renderer. Keep Restart out of the menu (seek to zero and

@@ -29,8 +29,8 @@ sessionStorage or IndexedDB to persist model source or user identifiers.
 
 ## External library requests
 
-The viewers load the version-pinned Modeler JavaScript library from
-`cdn.jsdelivr.net`. When WebGPU is available or selected, they also request the
+The viewers load the Modeler JavaScript library from `cdn.jsdelivr.net` using
+the mutable npm `@latest` tag. When WebGPU is available or selected, they also request the
 renderer module and its dependent JavaScript chunks from that CDN. These
 requests are needed to load the modeling and rendering code.
 
