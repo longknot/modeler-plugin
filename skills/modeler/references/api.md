@@ -1,0 +1,152 @@
+# Browser API used by this starter
+
+Pinned script: https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js
+
+Load as a classic script, then use the global Modeler. This UMD resource is not
+an ES module. Both templates target npm version 0.1.1. Keep the exact version
+stable across model edits; @latest and branch URLs are mutable.
+
+The compact embedded-viewer.html is the default output template; viewer.html
+provides the optional source editor. Dimensions are positive CSS pixels and the
+compact template caps raster DPR at 2 to bound embedded/mobile rendering cost. Both
+retain the detach function returned by attachOrbitControls and disconnect their
+ResizeObserver/dispose the view on teardown. Compiler/load errors are visible
+text; compact mode hides its error panel during successful rendering.
+
+```js
+const view = Modeler.createModeler({ element: canvas });
+view.resize(cssWidth, cssHeight, devicePixelRatio);
+const result = view.compile(source);
+if (!result.ok) {
+  // diagnostics are objects with code and message fields
+  status.textContent = result.diagnostics.map(d => `${d.code}: ${d.message}`).join('\n');
+}
+const detach = Modeler.attachOrbitControls(view, canvas, { invertY: true });
+view.resetCamera();
+// On teardown:
+detach();
+view.dispose();
+```
+
+Dimensions are CSS pixels; supply DPR separately. The library's default backend
+in the example above is WebGL2. Both plugin templates explicitly prefer WebGPU:
+
+```js
+const { createWebGPUBackend } = await import(
+  'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/render.js'
+);
+const backend = await createWebGPUBackend(candidateCanvas);
+const view = Modeler.createModeler({ backend });
+// The successful view owns the backend and disposes it on view.dispose().
+```
+
+The UMD global does not export the WebGPU factory. Its ESM entrypoint imports
+sibling version-pinned chunks. Preserve the full template startup helper: it
+tries an isolated canvas only when navigator.gpu exists, adopts it after success,
+and falls back to `createModeler({ element: canvas })` on the untouched original
+canvas if import/backend/view creation fails or exceeds 10 seconds after the core
+loads. It disposes abandoned/late resources and prevents startup after pagehide.
+Compiler/validation errors and device loss after startup do not switch backends.
+
+The UMD global has no legacy createView method. The templates use seek(t),
+play(), pause(), exportSTL() and asynchronous exportPNG(width,height) for their
+built-in actions. Add parameter controls through setParams(params)/getParams()
+only when the model needs them and consult the authoritative library docs:
+https://longknot.github.io/modeler-docs/
+
+The viewer is a browser application. No automatic compiler-diagnostic or camera
+bridge back into the conversation is implemented by this skill.
+
+## Animated output
+
+Both templates contain separate safe JSON metadata:
+
+```html
+<script id="viewer-options" type="application/json">{"autoplay":false}</script>
+```
+
+Set autoplay to the boolean true only when the generated MDG declares a finite
+positive duration. Keep false for static output or an intentionally paused
+preview. The templates pause previous playback before compiling and call play()
+only after successful compilation with autoplay strictly true. Failed compilation
+never starts playback. Disposal cancels active playback on pagehide.
+
+Playback runs once and stops at the DSL duration; there is no automatic loop.
+For a paused animated preview use `{"autoplay":false,"animation":true}` in
+viewer-options. The controls enable Play/Pause when animation or
+autoplay is strictly true and compilation succeeds. Keep both false/absent for
+static models; the default metadata remains `{"autoplay":false}`. Do not infer
+duration with text matching or use private view fields.
+
+Enabling autoplay for a model lacking a valid duration
+shows the public API error as text, without changing backends. If editing the
+HTML viewer's MDG to remove duration, also set autoplay false and remove or
+disable animation in its metadata.
+On conversational revisions, preserve the viewer implementation and update only
+model-source plus this option when animation intent changes.
+
+Read the [sample catalog](samples.md) for animated examples: Aurora (8 seconds),
+solar system (12 seconds) and tendrils' camera orbit (16 seconds). Use seek(t) for
+a deterministic pose preview and pause() to hold it. Animation uses explicit
+tracks/keyframes; do not invent an implicit DSL t variable.
+
+## Modeler actions
+
+Both templates provide their own button-operated actions panel inside the canvas
+viewport. It is concealed on a resting mouse and appears on hover or keyboard
+focus; an open panel stays visible. On touch/coarse pointers the trigger stays
+visible. Escape closes and restores trigger focus; outside presses or focus
+leaving the controls close it. Native buttons retain normal Tab/Enter/Space
+behavior, visible focus, labels and 44px targets. The panel scrolls within small
+viewports. Inline Lucide SVGs need no icon font or runtime fetch; retain their
+embedded license notice when generating HTML.
+
+- Play/Pause and seeking use the public playback API; completion restores Play.
+- Reset camera restores the compiled scene's authored/default view.
+- Download MDG saves current source as model.mdg (text/plain), including unsaved
+  editor text. It remains available when the library or compilation fails.
+- Export STL saves model.stl (model/stl), the last compiled pose, as binary STL.
+- Export PNG saves model.png (image/png) at current canvas pixel dimensions,
+  including the compact viewer's raster DPR cap. It captures the model without UI chrome.
+
+STL/PNG require successful compilation and remain tied to that compiled scene
+until recompilation; editing text alone does not change it. Export failures are
+shown inside the panel and do not dispose a working view. Pending PNG captures
+cannot download after recompilation or pagehide; duplicate captures are disabled
+while busy. Teardown unsubscribes progress, aborts listeners and releases download
+URLs. Downloads use ordinary browser download links; client download permissions
+still apply. No action publishes data or extends ChatGPT's host-owned menu.
+
+
+The viewport also has a bottom playback overlay, revealed on hover or control
+focus and available on touch. Play/Pause is outside the menu, next to a native
+seek slider and elapsed/total time. Camera and exports remain in the
+menu. Scrubbing preserves running/paused state; seeking to the end pauses.
+For paused animated output, set viewer-options to
+`{"animation":true,"autoplay":false,"duration":8}` (replace 8 with the MDG duration
+in seconds). Update this metadata whenever the MDG duration changes. The optional
+duration initializes seeking before the first tick;
+public progress totals take precedence. Without it, the slider enables after
+playback reports a positive total. Static/failed scenes disable playback and
+seeking. Preserve the overlay, subscriptions and event isolation during revisions.
+
+Both templates explicitly use invertY:true to match the webapp's vertical
+mouse-orbit preference. Preserve this option when adapting generated viewers.
+It reverses only vertical orbit input; horizontal rotation, pan and zoom keep
+the library mapping. This is a host preference, independent of browser/backend.
+
+
+The Modeler actions menu includes Rendering backend: Automatic, WebGPU raster,
+WebGL2, or Ray tracing. Automatic retains WebGPU-first/WebGL2 fallback; explicit
+choices report failures and retain the prior renderer. Ray tracing uses native
+CSS-size × devicePixelRatio canvas pixels (no DPR cap/downsampling), progressive
+shadows, neutral environment lighting, and 256 samples for preview and PNG capture. A stable scene refines
+progressively; camera movement or animation restarts accumulation. Switching
+recompiles current source, resets camera/time and pauses playback. Invalid source
+or initialization failure keeps the old renderer; editor text is preserved.
+Menu acquisition timeouts also keep the current renderer; startup Automatic
+mode retains its original WebGL2 timeout fallback.
+Cold ray-tracing shader acquisition may take up to 60 seconds; raster acquisition
+has a 10-second budget. Selection is session-local. Restart animation is removed
+from the menu; seek to the beginning and press Play instead. Preserve these
+quality settings and native ray-tracing sizing when adapting generated HTML.

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "modeler",
+  "version": "0.1.0",
+  "description": "Generate and edit procedural 3D models with Modeler and a browser viewer.",
+  "keywords": [
+    "3d",
+    "procedural-modeling",
+    "modeler"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Modeler",
+        "shortDescription": "Procedural 3D modeling",
+        "longDescription": "Create and edit procedural 3D models using the Model Design Grammars (MDG). Generate interactive browser viewers with camera controls, animation playback, rendering backend selection, and MDG, STL, and PNG exports. Includes examples and guidance for reusable rules, paths, profiles, and animated models.",
+        "developerName": "Mattias Andersson",
+        "category": "Creativity",
+        "defaultPrompt": [
+          "Create an interactive procedural 3D model.",
+          "Build an animated solar system with reusable rules.",
+          "Help me understand and edit a Modeler grammar."
+        ]
+      }
+    }
+  }
+}

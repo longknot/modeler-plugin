@@ -1,0 +1,29 @@
+// Static two-turn spring: synchronized turning and rise tracks.
+// UP is scoped so each RISE frame supplies .06, rather than cumulative height.
+// 48 steps, six-sided profile; no duration or playback required.
+startshape SCENE
+linerule ROUND
+maxiter 100
+
+rule ROUND {
+  6*{rz 60} VERTEX {x .04 ry 90}
+  CLOSE CAP
+}
+
+rule SCENE { SPRING {R .95 G .55 B .2} }
+
+rule SPRING * TURN : RISE {
+  ALINETO {x .25}
+}
+
+rule TURN {
+  48*{rz 15} FRAME {}
+}
+
+rule RISE {
+  48*{} UP {}
+}
+
+rule UP {
+  FRAME {z .06}
+}

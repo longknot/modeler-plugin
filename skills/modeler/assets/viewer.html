@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modeler viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #10151b; color: #e8edf2; font: 16px system-ui, sans-serif; }
+    main { max-width: 1200px; margin: auto; padding: 16px; }
+    h1 { font-size: 1.4rem; margin-top: 0; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    #preview { min-height: 320px; height: 55vh; background: #000; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    textarea { display: block; width: 100%; min-height: 280px; margin: 8px 0; padding: 12px; color: inherit; background: #18212b; font: 14px/1.5 monospace; }
+    button { padding: 10px 16px; margin: 8px 8px 8px 0; min-height: 44px; cursor: pointer; }
+    a { color: #9aceff; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    :focus-visible { outline: 2px solid #9aceff; outline-offset: 3px; }
+    @media (max-width: 720px) { .workspace { grid-template-columns: 1fr; } }
+    .model-viewport { position: relative; overflow: hidden; }
+    .model-controls { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+    .model-viewport:hover .model-controls, .model-controls:focus-within, .model-controls[data-open="true"] { opacity: 1; pointer-events: auto; }
+    .model-controls button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 6px; color: #edf2f7; background: #18212b; font: inherit; text-align: left; cursor: pointer; }
+    .model-controls button:hover:not(:disabled) { background: #304357; }
+    .model-controls button:disabled { opacity: .45; cursor: default; }
+    .model-controls button:focus-visible { outline: 2px solid #9aceff; outline-offset: -3px; }
+    .model-controls #model-menu-toggle { justify-content: center; min-width: 44px; flex-shrink: 0; box-shadow: 0 2px 8px #0006; }
+    .model-controls svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+    .model-controls [hidden] { display: none !important; }
+    #model-actions { display: flex; flex-direction: column; gap: 2px; width: 232px; max-width: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid #718096; border-radius: 8px; background: #18212b; box-shadow: 0 4px 16px #0006; }
+    #model-actions button { width: 100%; flex-shrink: 0; }
+    #model-action-status { margin: 0; padding: 0 6px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #model-action-status:empty { display: none; }
+    @media (hover: none), (pointer: coarse) { .model-controls { opacity: 1; pointer-events: auto; } }
+    @media (prefers-reduced-motion: reduce) { .model-controls { transition: none; } }
+
+    .model-controls { left: 12px; bottom: 12px; pointer-events: none !important; }
+    .model-controls > button, .model-controls > #model-actions, .model-controls > .model-playback { pointer-events: none; }
+    .model-viewport:hover .model-controls > *, .model-controls:focus-within > *, .model-controls[data-open="true"] > * { pointer-events: auto !important; }
+    #model-actions { max-height: calc(100% - 112px); }
+    .model-playback { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: linear-gradient(transparent, #101722ed); }
+    .model-playback button { min-width: 44px; justify-content: center; padding: 10px; background: transparent; }
+    .model-playback button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #model-seek { flex: 1; min-width: 0; min-height: 44px; margin: 0; accent-color: #9aceff; }
+    #model-seek:focus-visible { outline: 2px solid #9aceff; outline-offset: -2px; }
+    #model-time { font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    @media (hover: none), (pointer: coarse) { .model-controls > * { pointer-events: auto !important; } }
+    #model-backend:focus-visible { outline: 2px solid #9aceff; outline-offset: -2px; }
+    #model-actions label { padding: 6px; font-size: 13px; }
+    #model-backend { width: 100%; min-height: 44px; flex-shrink: 0; background: #18212b; color: #edf2f7; border: 1px solid #718096; border-radius: 6px; font: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Modeler</h1>
+  <div class="workspace">
+    <section aria-label="3D preview">
+      <div id="preview" class="model-viewport"><canvas aria-label="Interactive model" tabindex="0"></canvas>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="model-icon-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+  <path d="m3.3 7 8.7 5 8.7-5" />
+  <path d="M12 22V12" /></symbol><symbol id="model-icon-download" viewBox="0 0 24 24"><path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" /></symbol><symbol id="model-icon-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" />
+  <circle cx="12" cy="5" r="1" />
+  <circle cx="12" cy="19" r="1" /></symbol><symbol id="model-icon-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="model-icon-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" />
+  <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="model-icon-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="model-icon-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" /></symbol></svg>
+<div class="model-controls" data-open="false">
+<button type="button" id="model-menu-toggle" aria-label="Modeler actions" title="Modeler actions" aria-expanded="false" aria-controls="model-actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-ellipsis-vertical"></use></svg></button>
+<div id="model-actions" role="group" aria-label="Modeler actions" hidden>
+<label for="model-backend">Rendering backend</label>
+<select id="model-backend" disabled aria-label="Rendering backend"><option value="auto">Automatic</option><option value="webgpu">WebGPU raster</option><option value="webgl2">WebGL2</option><option value="pathtracer">Ray tracing (256 samples)</option></select>
+<button type="button" data-action="camera" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-rotate-ccw"></use></svg><span>Reset camera</span></button>
+<button type="button" data-action="source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-download"></use></svg><span>Download MDG</span></button>
+<button type="button" data-action="stl" disabled title="Export last compiled pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-box"></use></svg><span>Export STL</span></button>
+<button type="button" data-action="png" disabled title="Export last compiled pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-image"></use></svg><span>Export PNG</span></button>
+<p id="model-action-status" role="status" aria-live="polite"></p>
+</div>
+<div class="model-playback" role="group" aria-label="Animation playback"><button type="button" data-action="play" disabled aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-play"></use></svg><span>Play animation</span></button><input id="model-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Animation position" disabled><output id="model-time" aria-hidden="true">0:00 / 0:00</output></div>
+</div>
+</div>
+      <p>Drag to orbit · Right-drag to pan · Scroll to zoom</p>
+      <button id="reset" disabled>Reset camera</button>
+    </section>
+    <section>
+      <label for="source">Model source (MDG)</label>
+      <textarea id="source" spellcheck="false"></textarea>
+      <button id="compile" disabled>Compile</button>
+      <pre id="status" role="status" aria-live="polite">Loading Modeler…</pre>
+      <p><a href="https://modeler.longknot.com/" target="_blank" rel="noopener noreferrer">Open playground</a> and paste the source if this preview is unavailable.</p>
+    </section>
+  </div>
+</main>
+<!-- Replace only this JSON string. Escape less-than characters as \u003c. -->
+<script id="model-source" type="application/json">"startshape FLOWER\nrule FLOWER {\n  12*{rz 30} BALL { x 1 s 0.25 R 0.95 G 0.45 B 0.15 }\n}"</script>
+<!-- Enable only for MDG with a finite positive duration. Playback runs once. -->
+<script id="viewer-options" type="application/json">{"autoplay":false}</script>
+<script>
+(() => {
+  // Exact npm-version CDN URL; keep both viewer templates on the same release.
+  const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js';
+  const RENDERER_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/render.js';
+  let canvas = document.querySelector('canvas');
+  const container = document.querySelector('#preview');
+  const source = document.querySelector('#source');
+  const status = document.querySelector('#status');
+  const compileButton = document.querySelector('#compile');
+  const resetButton = document.querySelector('#reset');
+  source.value = JSON.parse(document.querySelector('#model-source').textContent);
+  const options = JSON.parse(document.querySelector('#viewer-options').textContent);
+  let view;
+  let detach;
+  let observer;
+  let backendTimeout;
+  let stopped = false;
+  const rasterDPR = () => (devicePixelRatio || 1);
+  const resizeTarget = () => container;
+  let activeMode = 'webgl2';
+  let selectedMode = 'auto';
+  let switching = false;
+  let cancelSwitch;
+  async function switchBackend(mode, readSource) {
+    if (switching || stopped || !view) return;
+    switching = true;
+    document.querySelector('#compile')?.setAttribute('disabled', '');
+    view.pause();
+    controls.setPlaying(false);
+    const selector = document.querySelector('#model-backend');
+    const feedback = document.querySelector('#model-action-status');
+    if (document.activeElement === selector) document.querySelector('#model-menu-toggle').focus();
+    selector.disabled = true;
+    feedback.textContent = 'Starting renderer…';
+    let abandoned = false;
+    let timer;
+    const candidate = canvas.cloneNode(false);
+    const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+    const make = async () => {
+      let backend;
+      let next;
+      let actual = mode;
+      try {
+        if (mode !== 'webgl2') {
+          try {
+            const renderer = await import(RENDERER_URL);
+            if (stopped || abandoned) return null;
+            backend = mode === 'pathtracer'
+              ? await renderer.createWebGPUPathTracerBackend(candidate, { features: ['shadows', 'progressive'], previewSamples: 256, captureSamples: 256, environment: [.3, .3, .3] })
+              : await renderer.createWebGPUBackend(candidate);
+            actual = mode === 'auto' ? 'webgpu' : mode;
+          } catch (error) {
+            if (mode !== 'auto') throw error;
+            actual = 'webgl2';
+          }
+        }
+        if (stopped || abandoned) { backend?.dispose(); return null; }
+        // Auto fallback needs a fresh canvas even if the GPU factory locked its candidate.
+        let surface = actual === 'webgl2' ? canvas.cloneNode(false) : candidate;
+        try {
+          next = backend ? Modeler.createModeler({ backend }) : Modeler.createModeler({ element: surface });
+        } catch (error) {
+          if (mode !== 'auto') throw error;
+          backend?.dispose();
+          backend = undefined;
+          actual = 'webgl2';
+          surface = canvas.cloneNode(false);
+          next = Modeler.createModeler({ element: surface });
+        }
+        const dpr = actual === 'pathtracer' ? (devicePixelRatio || 1) : rasterDPR();
+        next.resize(width, height, dpr);
+        const result = next.compile(readSource());
+        if (!result.ok) throw Error(result.diagnostics.map(d => `${d.code}: ${d.message}`).join('\n'));
+        const nextDetach = Modeler.attachOrbitControls(next, surface, { invertY: true });
+        return { view: next, canvas: surface, mode: actual, detach: nextDetach };
+      } catch (error) {
+        if (next) next.dispose(); else backend?.dispose();
+        throw error;
+      }
+    };
+    try {
+      const next = await Promise.race([make(), new Promise((_, reject) => { cancelSwitch = () => reject(Error('Backend selection cancelled.')); timer = setTimeout(() => reject(Error('Backend initialization timed out.')), mode === 'pathtracer' ? 60000 : 10000); })]);
+      if (!next) return;
+      if (stopped) { next.detach(); next.view.dispose(); return; }
+      controls.rendererStopped();
+      detach?.();
+      observer?.disconnect();
+      view.dispose();
+      canvas.replaceWith(next.canvas);
+      canvas = next.canvas;
+      view = next.view;
+      activeMode = next.mode;
+      selectedMode = mode;
+      controls.watch();
+      controls.setCompiled(true);
+      document.querySelector('#reset')?.removeAttribute('disabled');
+      detach = next.detach;
+      observer?.observe(resizeTarget());
+      canvas.dataset.state = 'compiled';
+      feedback.textContent = `${mode === 'pathtracer' ? 'Ray tracing · native resolution · 256 samples' : 'Backend changed'}. Playback paused; camera reset.`;
+    } catch (error) {
+      if (!stopped) feedback.textContent = `Backend change failed: ${error.message}`;
+    } finally {
+      abandoned = true;
+      clearTimeout(timer);
+      switching = false;
+      cancelSwitch = undefined;
+      if (!stopped) {
+        document.querySelector('#model-actions').hidden = false;
+        document.querySelector('.model-controls').dataset.open = 'true';
+        document.querySelector('#model-menu-toggle').setAttribute('aria-expanded', 'true');
+      }
+      selector.value = selectedMode;
+      selector.disabled = stopped;
+      if (!stopped) document.querySelector('#compile')?.removeAttribute('disabled');
+    }
+  }
+
+  // Disclosure and downloads belong to the page; renderer failure still permits MDG export.
+  function createControls(readSource) {
+    const root = document.querySelector('.model-controls');
+    const trigger = document.querySelector('#model-menu-toggle');
+    const actions = document.querySelector('#model-actions');
+    const feedback = document.querySelector('#model-action-status');
+    const seek = document.querySelector('#model-seek');
+    const time = document.querySelector('#model-time');
+    let duration = 0;
+    let current = 0;
+    const format = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    const buttons = Object.fromEntries([...root.querySelectorAll('[data-action]')].map(button => [button.dataset.action, button]));
+    const events = new AbortController();
+    const downloads = new Map();
+    let releaseProgress;
+    let disposed = false;
+    let compiled = false;
+    let playing = false;
+    let exportingPNG = false;
+    let generation = 0;
+    const animated = options.animation === true || options.autoplay === true;
+    const setOpen = (open, restoreFocus = false) => {
+      actions.hidden = !open;
+      root.dataset.open = String(open);
+      trigger.setAttribute('aria-expanded', String(open));
+      if (restoreFocus && !disposed) trigger.focus();
+    };
+    const update = () => {
+      document.querySelector('#model-backend').disabled = disposed || switching || !view || stopped;
+      seek.disabled = disposed || !compiled || !animated || duration <= 0;
+      seek.value = duration > 0 ? String(Math.round(current / duration * 1000)) : '0';
+      seek.setAttribute('aria-valuetext', `${format(current)} of ${format(duration)}`);
+      time.textContent = `${format(current)} / ${format(duration)}`;
+      buttons.play.disabled = disposed || !compiled || !animated;
+      buttons.camera.disabled = buttons.stl.disabled = disposed || !compiled;
+      buttons.png.disabled = disposed || !compiled || exportingPNG;
+      buttons.source.disabled = trigger.disabled = disposed;
+      const label = playing ? 'Pause animation' : 'Play animation';
+      buttons.play.querySelector('span').textContent = label;
+      buttons.play.setAttribute('aria-pressed', String(playing));
+      buttons.play.querySelector('use').setAttribute('href', playing ? '#model-icon-pause' : '#model-icon-play');
+    };
+    const setPlaying = value => { playing = value; update(); };
+    const releaseURL = url => {
+      clearTimeout(downloads.get(url));
+      downloads.delete(url);
+      URL.revokeObjectURL(url);
+    };
+    const save = (blob, name) => {
+      if (disposed) return;
+      const url = URL.createObjectURL(blob);
+      // Allow the browser to consume the link before revoking; teardown releases sooner.
+      downloads.set(url, setTimeout(() => releaseURL(url), 1000));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.hidden = true;
+      document.body.appendChild(link);
+      try { link.click(); } finally { link.remove(); }
+    };
+    const resetCamera = () => {
+      if (!disposed && compiled) view.resetCamera();
+    };
+    const run = async action => {
+      if (disposed || buttons[action]?.disabled) return;
+      const started = generation;
+      feedback.textContent = '';
+      try {
+        if (action === 'source') save(new Blob([readSource()], { type: 'text/plain;charset=utf-8' }), 'model.mdg');
+        if (action === 'camera') resetCamera();
+        if (action === 'play') {
+          if (playing) { view.pause(); setPlaying(false); }
+          else { view.play(); setPlaying(true); }
+        }
+
+        if (action === 'stl') save(new Blob([view.exportSTL()], { type: 'model/stl' }), 'model.stl');
+        if (action === 'png') {
+          if (document.activeElement === buttons.png) trigger.focus();
+          exportingPNG = true;
+          update();
+          const png = await view.exportPNG(Math.max(1, canvas.width), Math.max(1, canvas.height));
+          if (!disposed && started === generation) save(png, 'model.png');
+        }
+      } catch (error) {
+        if (!disposed && started === generation) {
+          feedback.textContent = `Action failed: ${error.message}`;
+          setOpen(true);
+        }
+      } finally {
+        if (!disposed && started === generation) {
+          if (action === 'png') exportingPNG = false;
+          update();
+        }
+      }
+    };
+    buttons.play.addEventListener('click', () => void run('play'), { signal: events.signal });
+    seek.addEventListener('input', () => {
+      if (seek.disabled) return;
+      try {
+        current = Number(seek.value) / 1000 * duration;
+        view.seek(current);
+        if (current >= duration) { view.pause(); playing = false; }
+        update();
+      } catch (error) { feedback.textContent = `Seek failed: ${error.message}`; setOpen(true); }
+    }, { signal: events.signal });
+    document.querySelector('#model-backend').addEventListener('change', event => { void switchBackend(event.target.value, readSource); }, { signal: events.signal });
+    trigger.addEventListener('click', () => setOpen(actions.hidden), { signal: events.signal });
+    actions.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (button) void run(button.dataset.action);
+    }, { signal: events.signal });
+    root.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); setOpen(false, true); }
+    }, { signal: events.signal });
+    root.addEventListener('focusout', event => {
+      if (!root.contains(event.relatedTarget)) setOpen(false);
+    }, { signal: events.signal });
+    document.addEventListener('pointerdown', event => {
+      if (!root.contains(event.target)) setOpen(false);
+    }, { signal: events.signal, capture: true });
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) {
+      root.addEventListener(type, event => event.stopPropagation(), { signal: events.signal, passive: true });
+    }
+    update();
+    return {
+      setCompiled(value) {
+        generation++;
+        compiled = value;
+        current = 0;
+        duration = value && animated && Number.isFinite(options.duration) && options.duration > 0 ? options.duration : 0;
+        playing = false;
+        exportingPNG = false;
+        feedback.textContent = '';
+        update();
+      },
+      setPlaying,
+      resetCamera: () => run('camera'),
+      watch() {
+        releaseProgress?.();
+        releaseProgress = view.onProgress((position, total) => {
+          current = position;
+          duration = Number.isFinite(total) && total > 0 ? total : 0;
+          if (playing && duration > 0 && current >= duration) playing = false;
+          update();
+        });
+      },
+      rendererStopped() {
+        this.setCompiled(false);
+        releaseProgress?.();
+        releaseProgress = undefined;
+      },
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        generation++;
+        playing = false;
+        compiled = false;
+        events.abort();
+        releaseProgress?.();
+        releaseProgress = undefined;
+        for (const url of [...downloads.keys()]) releaseURL(url);
+        setOpen(false);
+        update();
+      }
+    };
+  }
+  const controls = createControls(() => source.value);
+  const library = document.createElement('script');
+  const cleanup = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelSwitch?.();
+    controls.rendererStopped();
+    clearTimeout(timeout);
+    clearTimeout(backendTimeout);
+    observer?.disconnect();
+    detach?.();
+    view?.dispose();
+    compileButton.disabled = true;
+    resetButton.disabled = true;
+  };
+  // Probe WebGPU on a detached canvas; failed contexts never lock the fallback.
+  const createView = async () => {
+    if (navigator.gpu) {
+      const candidate = canvas.cloneNode(false);
+      let abandoned = false;
+      const pending = (async () => {
+        const renderer = await import(RENDERER_URL);
+        if (stopped || abandoned) return null;
+        const backend = await renderer.createWebGPUBackend(candidate);
+        if (stopped || abandoned) { backend.dispose(); return null; }
+        try {
+          return { canvas: candidate, view: Modeler.createModeler({ backend }) };
+        } catch (error) {
+          backend.dispose();
+          throw error;
+        }
+      })();
+      try {
+        const selected = await Promise.race([
+          pending,
+          new Promise(resolve => { backendTimeout = setTimeout(() => resolve(null), 10000); })
+        ]);
+        if (selected) {
+          if (stopped) { selected.view.dispose(); return null; }
+          activeMode = 'webgpu';
+          canvas.replaceWith(selected.canvas);
+          canvas = selected.canvas;
+          return selected.view;
+        }
+      } catch (error) {
+        console.warn('WebGPU initialization failed; using WebGL2.', error);
+      } finally {
+        abandoned = true;
+        clearTimeout(backendTimeout);
+      }
+    }
+    if (stopped) return null;
+    return Modeler.createModeler({ element: canvas });
+  };
+  const fail = message => { status.textContent = `${message}\nSource is available above; try the playground link.`; };
+  const compile = () => {
+    try {
+      controls.setCompiled(false);
+      resetButton.disabled = true;
+      view.pause();
+      const result = view.compile(source.value);
+      controls.setCompiled(result.ok);
+      resetButton.disabled = !result.ok;
+      if (result.ok && options.autoplay === true) { view.play(); controls.setPlaying(true); }
+      status.textContent = result.ok ? 'Compiled' : result.diagnostics.map(d => `${d.code}: ${d.message}`).join('\n');
+    } catch (error) {
+      controls.setCompiled(false);
+      resetButton.disabled = true;
+      fail(`Compilation failed: ${error.message}`);
+    }
+  };
+  const timeout = setTimeout(() => {
+    if (!stopped && !view) fail('Modeler library loading timed out.');
+  }, 15000);
+  library.src = LIBRARY_URL;
+  library.onerror = () => {
+    clearTimeout(timeout);
+    if (!stopped) fail(`Could not load Modeler from ${LIBRARY_URL}.`);
+  };
+  library.onload = async () => {
+    clearTimeout(timeout);
+    if (stopped) return;
+    try {
+      if (typeof globalThis.Modeler?.createModeler !== 'function') throw Error('Incompatible Modeler bundle');
+      view = await createView();
+      if (stopped) return;
+      controls.watch();
+      detach = Modeler.attachOrbitControls(view, canvas, { invertY: true });
+      const resize = () => {
+        const box = container.getBoundingClientRect();
+        view.resize(Math.max(1, Math.round(box.width)), Math.max(1, Math.round(box.height)), activeMode === 'pathtracer' ? (devicePixelRatio || 1) : rasterDPR());
+      };
+      observer = new ResizeObserver(resize);
+      observer.observe(container);
+      resize();
+      compileButton.disabled = false;
+      resetButton.disabled = false;
+      compileButton.onclick = compile;
+      resetButton.onclick = () => controls.resetCamera();
+      compile();
+    } catch (error) {
+      cleanup();
+      fail(`Modeler initialization failed: ${error.message}`);
+    }
+  };
+  window.addEventListener('pagehide', () => { controls.dispose(); cleanup(); }, { once: true });
+  document.head.appendChild(library);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+---
+id: SPEC-0001
+title: Modeler plugin scaffold
+status: Verified
+created: 2026-12-10
+updated: 2026-12-11
+---
+
+# Modeler plugin scaffold
+
+## Summary
+
+An independent skills-only plugin starter in modeler-plugin/. This repository
+owns its packaging and viewer; modeler-v2/spec remains authoritative for engine
+behavior. PLG is the local plugin requirement area; IDs are stable.
+
+## Motivation
+
+Package Modeler knowledge and a reusable browser viewer independently of engine
+and playground releases.
+
+## Goals and Non-goals
+
+Provide a portable manifest, focused skill/references, working editable viewer,
+and local verification. Public submission, remote repository creation, plugin
+installation, a marketplace, MCP and immutable hosting are outside scope.
+
+## Terminology
+
+The version-pinned bundle endpoint is
+https://cdn.jsdelivr.net/npm/@longknot/modeler@0.1.1/dist/modeler.umd.js.
+The viewers retain the classic-script Modeler core and try the same-version
+ESM render.js factory for WebGPU raster before falling back to WebGL2.
+
+## Requirements
+
+- **PLG-R001** (MUST) The package MUST contain a portable v1 plugin.json and a discoverable skills/modeler/SKILL.md with local references and viewer assets; it MUST have no MCP dependency or paths outside the package. The manifest MUST include OpenAI listing metadata under extensions.com.openai.interface: displayName Modeler, developerName Mattias Andersson, category Productivity, a nonempty shortDescription of at most 30 characters, a nonempty longDescription of at most 4,000 characters, and three unique starter prompts of at most 128 characters each. Listing metadata MUST describe existing capabilities without claiming marketplace approval.
+- **PLG-R002** (MUST) The editable viewer MUST load the version-pinned UMD URL, compile editable MDG with Modeler.createModeler, display compiler or load errors as text, render its initial isolated example, support orbit controls and container resizing, and detach/dispose on pagehide. Source embedded in the viewer MUST be JSON with less-than characters escaped so model text cannot terminate a script element.
+- **PLG-R003** (MUST) Documentation and skill instructions MUST use the pinned CDN endpoint and explain that @latest/branch URLs are mutable, preserve editable model source during revisions, provide the playground fallback, and report client compatibility from recorded evidence: the owner confirmed embedded SPA rendering in ChatGPT desktop on 2026-12-11. That tested preview compatibility MUST be treated as verified, not an outstanding blocker. Installation/public release status MUST remain separate from this rendering confirmation; local browser tests alone MUST NOT imply client verification. Local checks MUST run without a sibling checkout; real-browser integration MAY use separately supplied Playwright and library paths.
+
+- **PLG-R004** (MUST) The skill MUST default to a compact single-file embedded SPA using assets/embedded-viewer.html, while retaining assets/viewer.html for requests needing an editor. The embedded template MUST fill its host viewport with a canvas, use the pinned classic-script bundle, safely embed JSON MDG, compile an isolated bounded model with studio lighting, and provide orbit/right-drag pan/zoom. It MUST resize to positive CSS dimensions with raster DPR capped at2 (SPEC-0004 uses native DPR for ray tracing), show compiler/load failures as visible text with a playground fallback, and detach/disconnect/dispose exactly once for each acquired resource on pagehide or initialization failure, including when loading finishes after pagehide. Successful rendering MUST show no editor/error panel; SPEC-0003 permits controls revealed on interaction and a persistent touch trigger, without an always-expanded toolbar. Local tests MUST exercise both templates, source escaping, compact sizing, rendering, controls, errors and cleanup under a representative CSP allowing jsDelivr scripts but excluding the custom hosting domain. This is local browser evidence, not proof of installed ChatGPT compatibility.
+
+- **PLG-R005** (MUST) Automatic startup in both viewers MUST prefer WebGPU raster (explicit selection follows SPEC-0004): if navigator.gpu exists, dynamically import the same pinned CDN version's dist/render.js and await createWebGPUBackend on an isolated candidate canvas, then inject that backend into Modeler.createModeler. Absent WebGPU, module-load rejection, backend initialization rejection, view-construction failure, or a 10-second initialization timeout MUST select the default WebGL2 view on a canvas never bound to WebGPU. A successful GPU canvas is adopted before sizing/controls. Acquired backend/view resources MUST be disposed exactly once if creation is abandoned or finishes after pagehide/timeout; pagehide MUST prevent further initialization/controls. Both-backend failure MUST retain visible error/fallback behavior. Model compile/validation failures and device loss after startup MUST NOT trigger backend switching. Skill/API docs MUST preserve this startup policy during generated model edits.
+
+- **PLG-R014** (MUST) Both viewer templates MUST attach orbit controls with invertY:true to match the webapp's vertical drag preference. Rightward/downward primary-pointer drags MUST deliver positive horizontal and negative vertical orbit deltas; the option MUST NOT alter right-drag pan or wheel zoom. Skill/API guidance MUST preserve this option on generated model revisions. No backend-dependent or browser-specific axis correction is added.
+
+## Grammar and Interface
+
+Reuse createWebGPUBackend(canvas) from the pinned ESM render entrypoint,
+createModeler({backend}) for WebGPU, createModeler({element: canvas}) for WebGL2, compile(source), resize(width,height,dpr),
+resetCamera(), dispose(), and attachOrbitControls(view,canvas) returning a detach
+function. No new engine API or DSL behavior.
+
+## Semantics
+
+The initial example is bounded and deterministic. The editable template retains source
+in a textarea; compile replaces the accepted scene through the public API.
+Both templates use the exact npm-version CDN URL. The skill replaces only the
+model-source payload and the autoplay metadata defined by SPEC-0002, preserves
+the viewer implementation during revisions, and selects the
+editable variant when requested. Preview support
+is host dependent; source and the playground link remain the fallback.
+
+## IR Mapping
+
+No IR changes. Outputs are package files and the viewer's canvas/status/source.
+
+## Errors and Edge Cases
+
+Missing bundle or incompatible global produces a readable error and retains
+source/fallback access. Invalid MDG displays diagnostic codes/messages. Resize
+uses positive dimensions. Cleanup is idempotent, including after load failure.
+
+## Acceptance Criteria
+
+Given a usable WebGPU adapter and render module, when either template starts,
+then it renders through WebGPU. Given no API or an initialization/module failure
+or timeout, then it renders through WebGL2 on an untouched canvas. Given pagehide
+during GPU initialization, then late resources are disposed and no view starts.
+Given both backends fail, then visible errors/source fallback remain available.
+
+Given a generated compact SPA, when its model renders successfully, then the
+canvas fills the host viewport with no editor/error panel, controls following
+SPEC-0003, and raster DPR is at
+most2; ray tracing follows SPEC-0004 native sizing. When library loading or compilation fails, then visible text and the
+playground fallback appear. When pagehide occurs before or after loading, then
+acquired resources are cleaned exactly once and initialization does not resume.
+The representative CSP includes unsafe-inline and allows jsDelivr script URLs.
+
+Given the scaffold, when local checks run without sibling projects, then the
+manifest, skill resource paths and template syntax/source encoding pass.
+Given a built UMD and a software browser, when the viewer loads, then its example
+compiles and produces visible geometry; invalid input reports a diagnostic;
+orbit/resize and repeated cleanup work; a failed script load shows a fallback.
+
+## Test Plan
+
+| Requirement | Evidence |
+| --- | --- |
+| PLG-R014 | test/controls.browser.test.mjs — real downward/rightward mouse drag checks signed public orbit deltas on both templates/backends; retained pan/zoom regressions; independent skill review |
+| PLG-R005 | test/scaffold.test.mjs — template syntax and matching core/render version checks; test/backend.test.mjs — real software WebGPU/GL rendering and absence/rejection/module-failure/context-lock/late/timeout/both-failure cases for both templates |
+| PLG-R001 | test/scaffold.test.mjs — manifest and all skill-local links |
+| PLG-R002 | test/scaffold.test.mjs — template script syntax and JSON source; test/viewer.test.mjs — optional real UMD/browser lifecycle, geometry, malformed source and load failure |
+| PLG-R004 | test/scaffold.test.mjs — compact asset syntax/pinned dependency; test/viewer.test.mjs — full-viewport studio model, capped DPR, controls, diagnostics/load failure, encoded source and exactly-once/late cleanup under representative CSP |
+| PLG-R003 | test/scaffold.test.mjs — documented release/fallback boundaries and standalone package check; independent skill review |
+
+## Parity Notes
+
+No legacy edits or engine changes. The viewer uses the v2 API.
+
+## Open Questions
+
+Release license and branding remain owner decisions before public plugin
+distribution. Initial listing copy is approved by the owner; public submission
+and publisher identity verification remain separate release steps. The version-pinned npm/CDN bundle is now selected.
+
+## Changelog
+
+- 2026-12-10 — Approved under ADR-0009 after authoring/spec checklist self-review: observable package/runtime requirements, bounded example, explicit errors and local test plan. Separate repository requested by owner; no engine changes. Independent review precedes implementation.
+
+- 2026-12-10 — Independent spec-reviewer approved with no blockers. Include load-before-pagehide cleanup coverage so asynchronous loading cannot recreate a disposed view.
+
+- 2026-12-10 — Implemented after tagged package checks failed on missing files. Added portable manifest, focused skill/resources, editable UMD viewer and separate browser tests. Local package checks and skill-creator validation pass.
+- 2026-12-10 — Verified after independent conformance PASS. Software Chromium compiles/renders the initial model and both reference examples, reports malformed-source diagnostics, exercises orbit/right-drag pan/resize, verifies exactly-once detach/disposal, prevents initialization after pagehide, preserves encoded source as data and retains fallback on network failure. Review corrected pan hints to match the actual API. No engine/library changes; actual installed ChatGPT preview, public submission and immutable hosting remain unverified.
+
+- 2026-12-10 — Embedded-SPA amendment approved under ADR-0009 after authoring self-review: owner supplied a full-canvas sample and asked for plugin adaptation. PLG-R004 defines default compact rendering with the existing editor retained, exact0.1.1 CDN dependency, safe model insertion, errors and lifecycle checks; existing editable requirements remain. Independent review precedes implementation.
+
+- 2026-12-10 — Independent spec-reviewer approved without blockers; clarified per-acquired-resource cleanup and explicit compact sizing/error/DPR acceptance criteria.
+
+- 2026-12-10 — Embedded-SPA amendment Implemented then Verified after independent conformance/skill-design PASS. Default compact template derives its bounded studio-lit model from the owner sample; editor remains opt-in. Both templates pin jsDelivr npm0.1.1 and browser tests assert runtime VERSION matches. Package4pass, skill-creator validation valid, and browser2pass0skip under representative CDN CSP. Compact tests verify real geometry, full viewport at640/390/667, DPR3 capped2, orbit/pan/zoom, errors/JSON escaping, observer disconnection, exactly-once disposal and late loading. Screenshot /tmp/modeler-embedded-viewer.png inspected. No user sample, library, installation or publishing changes; actual installed-client preview remains unverified.
+
+- 2026-12-11 — WebGPU-first startup amendment approved under ADR-0009 after authoring self-review: use the existing0.1.1 ESM render factory, preserve UMD core/pins, isolate candidate canvases, bound initialization and clean late resources. Fallback covers startup failures; compile errors and later device loss retain engine semantics. Independent review precedes implementation.
+
+- 2026-12-11 — Independent spec-reviewer approved without blockers. The 10-second budget begins after UMD loading and covers the complete module-import/backend/view startup attempt. Backend ownership transfers to the successful view; cleanup releases through exactly one owner.
+
+- 2026-12-11 — WebGPU-first amendment Implemented then Verified after independent conformance/skill review PASS. Both templates inject the pinned ESM raster backend and fall back on isolated canvases, with a 10-second startup budget and late-resource disposal. Tagged package checks: 5 passed; skill-creator validation: valid; software browser integration: 4 passed, 0 skipped, including 11 backend scenarios per template. Existing geometry, diagnostics, controls, resizing, escaping and lifecycle checks remain. Full modeler-v2 check passes (1033 tests passed, 17 existing skips, build successful). No engine change or npm publication required; installed ChatGPT and native GPU compatibility remain unverified.
+
+- 2026-12-11 — Cross-reference the explicit autoplay metadata refinement approved in SPEC-0002/PLG-R008 before implementation. Generated revisions may change source and this option while preserving viewer code; the existing rendering and cleanup contracts remain applicable.
+
+- 2026-12-11 — PLG-R003 documentation amendment approved under ADR-0009 after self-review, based on the owner's explicit confirmation that embedded preview works in the intended ChatGPT desktop client. Replace the stale unverified-preview claim with dated owner-confirmed evidence in the skill, README, catalog and current handover. Preserve historical test boundaries and separate release status. Verification plan: existing tagged package checks, skill validation and independent documentation conformance review; runtime/templates unchanged.
+
+- 2026-12-11 — Documentation amendment Verified after independent spec/conformance review PASS, passing package checks and valid skill-creator validation. Owner-confirmed desktop rendering is current evidence; historical uncertainty is explicitly superseded. No runtime/template changes or additional runtime verification claims.
+
+- 2026-12-11 — PLG-R004 display refinement approved alongside SPEC-0003 before implementation: permit the owner-requested hover/focus/touch controls while retaining full canvas layout and error/source behavior.
+
+- 2026-12-11 — PLG-R014 amendment approved under ADR-0009 after self-review: owner reports vertical orbit mismatch; webapp explicitly opts into invertY:true (main.ts) while plugin templates omit it. Apply the existing public preference, preserve API/defaults and verify actual signed pointer deltas. Independent review precedes implementation.
+
+- 2026-12-11 — Independent spec review approved: verified existing controls-only vertical inversion contract and webapp preference; API example includes the explicit third argument. Tagged browser test reproduced the old positive vertical delta before correction (/tmp/modeler-orbit-red.log).
+
+- 2026-12-11 — PLG-R014 Implemented and Verified: both template call sites and API/skill guidance use invertY:true. Real pointer direction regression first failed with positive vertical input, then full browser suite passed 12 tests/0 skips across templates/backends; pan/zoom and other viewer regressions retained. Package checks and skill validation pass. Library source/API/published version unchanged at its validated head. Evidence /tmp/modeler-orbit-{red,browser,package}.log.
+
+- 2026-12-11 — Independent final conformance/skill review PASS, including inspection of all four signed drag cases and retained pan/zoom evidence; no blockers.
+
+- 2026-12-11 — SPEC-0004 adds owner-requested ray tracing, native DPR in that mode, and explicit backend selection; existing WebGPU-first fallback applies to Automatic mode.
+
+- 2026-12-11 — Clarify PLG-R005 applies to startup: its GPU timeout falls back to WebGL2. Menu Auto rejection probes WebGL2, while menu acquisition timeout retains the already working renderer under PLG-R017.
+
+- 2026-12-11 — Listing metadata amendment approved under ADR-0009 after authoring self-review and owner authorization of the proposed copy. PLG-R001 adds bounded OpenAI interface metadata for existing capabilities; identity, skills-only architecture, dependency pins and publication status remain unchanged. Plan: extend the existing manifest check, add agreed metadata, run package checks. No new requirement IDs or engine changes.
+
+- 2026-12-11 — Independent listing spec review PASS with no blockers before manifest implementation.
+
+- 2026-12-11 — Listing metadata implemented and targeted PLG-R001 manifest/scaffold checks pass. Full package check: scaffold and samples pass; controls fails the pre-existing PLG-R012 embedded icon notice assertion in both unchanged HEAD templates. Listing verification is scoped to metadata; this does not assert a green full suite or publication.
+
+- 2026-12-11 — Independent final metadata conformance review PASS; reviewer independently reran the five scaffold checks successfully. Full-check limitation above remains open.
+
+- 2026-12-11 — Publisher identity amendment approved under ADR-0009 after self-review: the owner completed individual verification and selected Mattias Andersson. Update PLG-R001 and its existing exact-value assertion to that identity; retain all field bounds and other listing checks. Plan: align current documentation and tests, restore existing PLG-R012 icon notice conformance, and rerun npm run check. No new requirement IDs or engine changes.
+
+- 2026-12-11 — Independent spec review PASS before repair implementation; no blockers or new requirement IDs.
+
+- 2026-12-11 — Repairs Verified: npm run check passes all three package test files; full browser suite passes all 14 tests with zero skips (/tmp/modeler-publication-check-browser.log). Independent conformance review PASS and independently repeated package check. Both viewer diffs contain only the inert license block; no engine changes or public submission. Supersedes earlier open local-check failure notes.
