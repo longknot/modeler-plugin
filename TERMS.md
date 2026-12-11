@@ -4,9 +4,6 @@ Last updated: 11 December 2026
 
 Publisher: Mattias Andersson
 
-Publication status: repository draft for publisher review. Confirm the terms
-and their public accessibility before marketplace submission.
-
 ## Scope
 
 These terms cover the Modeler plugin's modeling instructions, examples and

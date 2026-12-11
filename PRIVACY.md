@@ -4,9 +4,6 @@ Last updated: 11 December 2026
 
 Publisher: Mattias Andersson
 
-Publication status: repository draft. Confirm that the contact repository and
-the published policy are publicly accessible before marketplace submission.
-
 ## Scope
 
 This policy describes the Modeler skills-only plugin and the unmodified browser
