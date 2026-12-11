@@ -130,18 +130,41 @@ download/control checks provide local browser evidence for the added actions.
 The library checkout/build and Playwright installation are external test
 prerequisites, not dependencies of the plugin package.
 
+## Privacy
+
+See [the privacy policy](PRIVACY.md) for the supplied viewers' browser processing,
+CDN requests, platform boundaries, downloads and retention. The repository draft
+uses the Modeler plugin GitHub repository for privacy contact; confirm public
+accessibility and the policy hosting URL before submission. The manifest's
+`privacyPolicyURL` points to `https://github.com/longknot/modeler-plugin/blob/main/PRIVACY.md`;
+publish the file there and verify access without signing in before submission. Publishing this
+document does not resolve the portal's skills-only submission restriction.
+
+## Terms of use
+
+See [the terms of use](TERMS.md) for plugin scope, user-content rights, model
+validation, third-party services, qualified warranty/liability provisions and
+support. These terms are separate from the software license, which remains a
+release decision. Review the repository draft and publish it before submission;
+`termsOfServiceURL` points to
+`https://github.com/longknot/modeler-plugin/blob/main/TERMS.md`.
+
 ## Packaging and release
 
 The manifest includes initial Modeler listing copy under
-`extensions.com.openai.interface`, with Mattias Andersson as the developer, Productivity
+`extensions.com.openai.interface`, with Mattias Andersson as the developer, Creativity
 as the category and three starter prompts. Confirm the publisher identity during
 submission; this metadata does not establish directory approval.
 
-Use a ZIP with `plugin.json` and `skills/` at its root (not an extra enclosing
-folder). For example, from this folder:
+Both `logo` and `composerIcon` use [assets/icon.svg](assets/icon.svg), the
+documentation site's cube artwork uniformly scaled to a 512-by-512 SVG.
+[Asset provenance](assets/README.md) records its source.
+
+Use a ZIP with `plugin.json`, `skills/` and `assets/` at its root (not an extra
+enclosing folder). For example, from this folder:
 
 ```sh
-zip -r ../modeler-plugin.zip plugin.json skills
+zip -r ../modeler-plugin.zip plugin.json skills assets
 ```
 
 No marketplace or plugin installation is created by this scaffold. For local

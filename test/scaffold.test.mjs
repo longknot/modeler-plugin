@@ -28,6 +28,19 @@ test('[PLG-R001] portable manifest discovers a self-contained skill with resolva
     assert.equal(typeof prompt, 'string');
     assert.ok(prompt.trim().length > 0 && prompt.length <= 128);
   }
+  for (const field of ['logo', 'composerIcon']) {
+    assert.equal(listing[field], './assets/icon.svg');
+    const iconURL = new URL(listing[field], root);
+    assert.ok(iconURL.href.startsWith(root.href), `${field} escapes package`);
+    assert.ok((await stat(iconURL)).isFile());
+    const svg = await readFile(iconURL, 'utf8');
+    assert.match(svg, /<svg\b[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    assert.match(svg, /\bwidth="512"/);
+    assert.match(svg, /\bheight="512"/);
+    assert.match(svg, /\bviewBox="0 0 512 512"/);
+    assert.ok(Buffer.byteLength(svg) < 5 * 1024 * 1024);
+    assert.doesNotMatch(svg, /<(?:script|image|foreignObject)\b|\b(?:href|onload)=/i);
+  }
   const skillURL = new URL('skills/modeler/SKILL.md', root);
   const skill = await readFile(skillURL, 'utf8');
   assert.match(skill, /^---\nname: modeler\ndescription: .+\n---/);

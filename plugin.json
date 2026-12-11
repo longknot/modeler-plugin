@@ -20,7 +20,13 @@
           "Create an interactive procedural 3D model.",
           "Build an animated solar system with reusable rules.",
           "Help me understand and edit a Modeler grammar."
-        ]
+        ],
+        "websiteURL": "https://github.com/longknot/modeler-plugin",
+        "supportURL": "https://github.com/longknot/modeler-plugin/issues",
+        "privacyPolicyURL": "https://github.com/longknot/modeler-plugin/blob/main/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/longknot/modeler-plugin/blob/main/TERMS.md",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
       }
     }
   }
