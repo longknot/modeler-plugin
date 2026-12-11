@@ -17,7 +17,7 @@ test('[PLG-R001] portable manifest discovers a self-contained skill with resolva
   assert.ok(listing, 'OpenAI listing metadata is required');
   assert.equal(listing.displayName, 'Modeler');
   assert.equal(listing.developerName, 'Mattias Andersson');
-  assert.equal(listing.category, 'Productivity');
+  assert.equal(listing.category, 'Creativity');
   for (const [field, limit] of [['displayName', 30], ['shortDescription', 30], ['longDescription', 4000]]) {
     assert.equal(typeof listing[field], 'string');
     assert.ok(listing[field].trim().length > 0 && listing[field].length <= limit, field);
