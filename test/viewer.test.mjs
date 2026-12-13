@@ -130,7 +130,7 @@ test('[PLG-R002] real UMD renders, diagnoses, orbits, resizes and cleans up; fai
   }
 });
 
-test('[PLG-R004] compact SPA renders at full viewport with capped DPR, controls, errors and cleanup under CDN CSP', async () => {
+test('[PLG-R004] compact SPA renders at fixed height with capped DPR, controls, errors and cleanup under CDN CSP', async () => {
   assert.ok(process.env.MODELER_TEST_BUNDLE && process.env.MODELER_PLAYWRIGHT_MODULE, 'Supply browser prerequisites from README.md');
   const { chromium } = await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
   const bundle = await readFile(process.env.MODELER_TEST_BUNDLE, 'utf8');
@@ -189,11 +189,11 @@ test('[PLG-R004] compact SPA renders at full viewport with capped DPR, controls,
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.model-controls')).opacity === '0');
     for (const [width, height] of [[640,480], [390,844], [667,375]]) {
       await page.setViewportSize({ width, height });
-      await page.waitForFunction(({width,height}) => {
+      await page.waitForFunction(({width}) => {
         const canvas = document.querySelector('canvas');
-        return canvas.clientWidth === width && canvas.clientHeight === height && canvas.width === width*2 && canvas.height === height*2;
+        return canvas.clientWidth === document.documentElement.clientWidth && canvas.clientHeight === 480 && canvas.width === canvas.clientWidth*2 && canvas.height === 960;
       }, { width, height });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
     await page.mouse.move(100,100); await page.mouse.down(); await page.mouse.move(140,120,{steps:4}); await page.mouse.up();
     await page.mouse.move(100,100); await page.mouse.down({button:'right'}); await page.mouse.move(120,110,{steps:3}); await page.mouse.up({button:'right'});
@@ -231,7 +231,7 @@ test('[PLG-R004] compact SPA renders at full viewport with capped DPR, controls,
     await late.goto(origin);
     await late.waitForFunction(() => typeof Modeler !== 'undefined');
     assert.equal(await late.evaluate(() => globalThis.createdAfterHide),undefined);
-    console.log('Compact SPA: studio-lit geometry, full viewport, DPR cap, controls, visible errors, safe source and lifecycle passed under representative CDN CSP.');
+    console.log('Compact SPA: studio-lit geometry, fixed height, DPR cap, controls, visible errors, safe source and lifecycle passed under representative CDN CSP.');
   } finally {
     await browser?.close();
     server.closeAllConnections();

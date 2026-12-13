@@ -8,6 +8,6 @@
   },
   "scripts": {
     "check": "node --test test/scaffold.test.mjs test/samples.test.mjs test/controls.test.mjs",
-    "test:browser": "node --test test/viewer.test.mjs test/backend.test.mjs test/samples.browser.test.mjs test/controls.browser.test.mjs test/selection.browser.test.mjs"
+    "test:browser": "node --test test/viewer.test.mjs test/backend.test.mjs test/samples.browser.test.mjs test/controls.browser.test.mjs test/selection.browser.test.mjs test/resize.browser.test.mjs"
   }
 }
