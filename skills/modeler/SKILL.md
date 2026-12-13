@@ -25,7 +25,11 @@ motion wrappers while sharing their geometry. Favor readable structure over
 excessive abstraction.
 
 For a model preview, default to [embedded-viewer.html](assets/embedded-viewer.html):
-a compact single-file HTML SPA whose canvas fills the host preview. It includes
+a compact single-file HTML SPA with a responsive-width, 480px-high preview.
+Keep this height independent of iframe height: do not replace it with 100%, vh
+or a full-viewport document. The canvas fills its positioned container; observe
+and measure that container, retain resize deduplication and teardown, and use
+an explicit CSS length if a different height is requested. It includes
 studio lighting, orbit/pan/zoom, responsive sizing and visible errors. Use
 [viewer.html](assets/viewer.html) when the user requests source editing or compiler
 controls alongside the canvas. Preserve the built-in Modeler actions disclosure:

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modeler scene</title>
   <style>
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101722; color: #edf2f7; font: 16px system-ui, sans-serif; }
-    #preview { width: 100%; height: 100%; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; background: #101722; color: #edf2f7; font: 16px system-ui, sans-serif; }
+    #preview { width: 100%; height: 480px; }
+    canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
     #error { position: absolute; z-index: 3; inset: 12px 68px 12px 12px; height: fit-content; padding: 16px; background: #18212b; border: 1px solid #718096; border-radius: 8px; }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; }
     a { color: #9aceff; }
@@ -85,6 +85,7 @@
   const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js';
   const RENDERER_URL = 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/render.js';
   let canvas = document.querySelector('#scene');
+  const container = document.querySelector('#preview');
   const panel = document.querySelector('#error');
   const status = document.querySelector('#status');
   const source = JSON.parse(document.querySelector('#model-source').textContent);
@@ -92,10 +93,12 @@
   let view;
   let detach;
   let observer;
+  let resize;
+  let lastResize;
   let backendTimeout;
   let stopped = false;
   const rasterDPR = () => Math.min(devicePixelRatio || 1, 2);
-  const resizeTarget = () => canvas;
+  const resizeTarget = () => container;
   let activeMode = 'webgl2';
   let selectedMode = 'auto';
   let switching = false;
@@ -114,7 +117,7 @@
     let abandoned = false;
     let timer;
     const candidate = canvas.cloneNode(false);
-    const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+    const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
     const make = async () => {
       let backend;
       let next;
@@ -168,6 +171,7 @@
       canvas.replaceWith(next.canvas);
       canvas = next.canvas;
       view = next.view;
+      lastResize = undefined;
       activeMode = next.mode;
       selectedMode = mode;
       controls.watch();
@@ -371,6 +375,8 @@
     clearTimeout(timeout);
     clearTimeout(backendTimeout);
     observer?.disconnect();
+    if (resize) window.removeEventListener('resize', resize);
+    lastResize = undefined;
     detach?.();
     view?.dispose();
   };
@@ -431,11 +437,15 @@
       view = await createView();
       if (stopped) return;
       controls.watch();
-      const resize = () => view.resize(
-        Math.max(1, canvas.clientWidth),
-        Math.max(1, canvas.clientHeight),
-        activeMode === 'pathtracer' ? (devicePixelRatio || 1) : rasterDPR()
-      );
+      resize = () => {
+        if (stopped || !view) return;
+        const width = Math.max(1, container.clientWidth);
+        const height = Math.max(1, container.clientHeight);
+        const dpr = activeMode === 'pathtracer' ? (devicePixelRatio || 1) : rasterDPR();
+        if (lastResize?.view === view && lastResize.width === width && lastResize.height === height && lastResize.dpr === dpr) return;
+        view.resize(width, height, dpr);
+        lastResize = { view, width, height, dpr };
+      };
       resize();
       controls.setCompiled(false);
       view.pause();
@@ -447,7 +457,8 @@
       controls.setCompiled(true);
       detach = Modeler.attachOrbitControls(view, canvas, { invertY: true });
       observer = new ResizeObserver(resize);
-      observer.observe(canvas);
+      observer.observe(resizeTarget());
+      window.addEventListener('resize', resize);
       if (options.autoplay === true) { view.play(); controls.setPlaying(true); }
       canvas.dataset.state = 'compiled';
     } catch (error) {

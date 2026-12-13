@@ -189,10 +189,10 @@ test('[PLG-R004] compact SPA renders at fixed height with capped DPR, controls, 
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.model-controls')).opacity === '0');
     for (const [width, height] of [[640,480], [390,844], [667,375]]) {
       await page.setViewportSize({ width, height });
-      await page.waitForFunction(({width}) => {
+      await page.waitForFunction(() => {
         const canvas = document.querySelector('canvas');
         return canvas.clientWidth === document.documentElement.clientWidth && canvas.clientHeight === 480 && canvas.width === canvas.clientWidth*2 && canvas.height === 960;
-      }, { width, height });
+      });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
     await page.mouse.move(100,100); await page.mouse.down(); await page.mouse.move(140,120,{steps:4}); await page.mouse.up();

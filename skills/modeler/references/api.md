@@ -8,8 +8,15 @@ across model edits. This tag is mutable: existing viewers can load newer
 releases later, and CDN propagation can temporarily differ between requests.
 Use matching explicit versions when reproducibility is required.
 
-The compact embedded-viewer.html is the default output template; viewer.html
-provides the optional source editor. Dimensions are positive CSS pixels and the
+The compact embedded-viewer.html is the default output template; its responsive
+preview is 480 CSS pixels high, independent of iframe height. An absolute canvas
+fills the preview. Measure/observe the preview, not canvas intrinsic dimensions;
+preserve view/width/height/effective-DPR resize deduplication and window-resize
+DPR checks, with observer/listener cleanup. Use an explicit CSS length to change
+preview height; avoid html/body height:100%, vh and viewport-height chains in
+content-sized hosts.
+
+The viewer.html template provides the optional source editor. Dimensions are positive CSS pixels and the
 compact template caps raster DPR at 2 to bound embedded/mobile rendering cost. Both
 retain the detach function returned by attachOrbitControls and disconnect their
 ResizeObserver/dispose the view on teardown. Compiler/load errors are visible

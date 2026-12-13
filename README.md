@@ -15,11 +15,17 @@ API key, database or npm runtime dependency is needed by this starter.
 ## Generate an embedded SPA
 
 The skill defaults to `skills/modeler/assets/embedded-viewer.html`: a single-file
-HTML application with a full-viewport canvas, studio lighting, orbit/pan/zoom,
+HTML application with a responsive-width, fixed 480px-high canvas preview, studio lighting, orbit/pan/zoom,
 a raster DPR cap of 2 and responsive sizing. Successful previews have no source editor
 or permanent toolbar. Compiler and library-loading errors show a text panel and playground
 link. Ask for an editable viewer to use `skills/modeler/assets/viewer.html`, which
 retains the source textarea, Compile and Reset camera buttons.
+
+The embedded preview height is deliberately independent of iframe height to
+avoid content-sizing feedback loops. Customize `#preview` with an explicit CSS
+length, not `100%` or `vh`. Its absolutely positioned canvas fills the container;
+container observation and resize deduplication keep drawing-buffer changes from
+driving layout. Real width/DPR changes still resize the drawing buffer.
 
 From this folder, run `python3 -m http.server 8080` and open:
 
@@ -118,7 +124,7 @@ which release @latest resolves to. They substitute those local files for the hos
 WebGPU and WebGL2 under a representative CSP allowing inline and jsDelivr scripts.
 They exercise backend selection, initialization rejection/timeouts, isolated
 canvas fallback, late resource cleanup, compilation/rendering, malformed-source diagnostics,
-orbit/pan/zoom, full-viewport layout, DPR capping, resizing, cleanup, source
+orbit/pan/zoom, fixed-height layout and auto-sizing host feedback, DPR capping, resizing, cleanup, source
 escaping and failed/late script loading for both templates. This does
 not verify the deployed URL, native GPU behavior or a ChatGPT client's policies.
 The sample suite also compiles/renders all seven models and four recipes on both
