@@ -5,9 +5,10 @@ import { Script } from 'node:vm';
 
 const skill = new URL('../skills/modeler/', import.meta.url);
 
- test('[PLG-R016] both viewers expose labeled backend choices', async () => {
+ test('[PLG-R016] both viewers expose a single Ray-tracing checkbox', async () => {
   for (const name of ['viewer.html','embedded-viewer.html']) {
     const html = await readFile(new URL(`assets/${name}`, skill), 'utf8');
-    for (const mode of ['auto','webgpu','webgl2','pathtracer']) assert.ok(html.includes(`value="${mode}"`));
+    assert.match(html, /<label[^>]*><input id="model-backend" type="checkbox" disabled>Ray-tracing<\/label>/);
+    assert.doesNotMatch(html, /<select\b/);
   }
 });

@@ -25,11 +25,17 @@
     .model-controls button:hover:not(:disabled) { background: #304357; }
     .model-controls button:disabled { opacity: .45; cursor: default; }
     .model-controls button:focus-visible { outline: 2px solid #9aceff; outline-offset: -3px; }
-    .model-controls #model-menu-toggle { justify-content: center; min-width: 44px; flex-shrink: 0; box-shadow: 0 2px 8px #0006; }
+    .model-controls #model-menu-toggle { justify-content: center; min-width: 44px; flex-shrink: 0; background: #2f2f2f; border-radius: 12px; box-shadow: 0 2px 8px #0006; }
     .model-controls svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
     .model-controls [hidden] { display: none !important; }
-    #model-actions { display: flex; flex-direction: column; gap: 2px; width: 232px; max-width: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid #718096; border-radius: 8px; background: #18212b; box-shadow: 0 4px 16px #0006; }
-    #model-actions button { width: 100%; flex-shrink: 0; }
+    #model-actions { display: flex; flex-direction: column; width: 192px; max-width: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 5px; border: 1px solid #ffffff24; border-radius: 14px; background: #2f2f2f; color: #f5f5f5; font: 14px/1.35 system-ui, sans-serif; box-shadow: 0 6px 24px #0005; color-scheme: dark; }
+    #model-actions button, #model-actions label { display: flex; align-items: center; gap: 10px; width: 100%; flex-shrink: 0; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+    #model-actions button:hover:not(:disabled), #model-actions label:hover:has(:enabled), .model-controls #model-menu-toggle:hover { background: #424242; }
+    #model-actions label:has(:disabled) { opacity: .5; cursor: default; }
+    #model-actions label:has(:focus-visible) { outline: 2px solid #eee; outline-offset: -2px; }
+    #model-actions svg { width: 18px; height: 18px; }
+    #model-backend { width: 16px; height: 16px; margin: 0 1px; accent-color: white; cursor: inherit; }
+    #model-actions hr { flex: none; margin: 3px 9px; border: 0; border-top: 1px solid #ffffff24; }
     #model-action-status { margin: 0; padding: 0 6px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
     #model-action-status:empty { display: none; }
     @media (hover: none), (pointer: coarse) { .model-controls { opacity: 1; pointer-events: auto; } }
@@ -46,9 +52,7 @@
     #model-seek:focus-visible { outline: 2px solid #9aceff; outline-offset: -2px; }
     #model-time { font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
     @media (hover: none), (pointer: coarse) { .model-controls > * { pointer-events: auto !important; } }
-    #model-backend:focus-visible { outline: 2px solid #9aceff; outline-offset: -2px; }
-    #model-actions label { padding: 6px; font-size: 13px; }
-    #model-backend { width: 100%; min-height: 44px; flex-shrink: 0; background: #18212b; color: #edf2f7; border: 1px solid #718096; border-radius: 6px; font: inherit; }
+
   </style>
 </head>
 <body>
@@ -71,9 +75,9 @@
 <div class="model-controls" data-open="false">
 <button type="button" id="model-menu-toggle" aria-label="Modeler actions" title="Modeler actions" aria-expanded="false" aria-controls="model-actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-ellipsis-vertical"></use></svg></button>
 <div id="model-actions" role="group" aria-label="Modeler actions" hidden>
-<label for="model-backend">Rendering backend</label>
-<select id="model-backend" disabled aria-label="Rendering backend"><option value="auto">Automatic</option><option value="webgpu">WebGPU raster</option><option value="webgl2">WebGL2</option><option value="pathtracer">Ray tracing</option></select>
+<label><input id="model-backend" type="checkbox" disabled>Ray-tracing</label>
 <button type="button" data-action="camera" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-rotate-ccw"></use></svg><span>Reset camera</span></button>
+<hr>
 <button type="button" data-action="source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-download"></use></svg><span>Download MDG</span></button>
 <button type="button" data-action="stl" disabled title="Export last compiled pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-box"></use></svg><span>Export STL</span></button>
 <button type="button" data-action="png" disabled title="Export last compiled pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-image"></use></svg><span>Export PNG</span></button>
@@ -119,7 +123,6 @@
   const rasterDPR = () => (devicePixelRatio || 1);
   const resizeTarget = () => container;
   let activeMode = 'webgl2';
-  let selectedMode = 'auto';
   let switching = false;
   let cancelSwitch;
   async function switchBackend(mode, readSource) {
@@ -140,9 +143,9 @@
     const make = async () => {
       let backend;
       let next;
-      let actual = mode;
+      let actual = 'webgl2';
       try {
-        if (mode !== 'webgl2') {
+        if (mode === 'pathtracer' || navigator.gpu) {
           try {
             const renderer = await import(RENDERER_URL);
             if (stopped || abandoned) return null;
@@ -191,14 +194,13 @@
       canvas = next.canvas;
       view = next.view;
       activeMode = next.mode;
-      selectedMode = mode;
       controls.watch();
       controls.setCompiled(true);
       document.querySelector('#reset')?.removeAttribute('disabled');
       detach = next.detach;
       observer?.observe(resizeTarget());
       canvas.dataset.state = 'compiled';
-      feedback.textContent = `${mode === 'pathtracer' ? 'Ray tracing · native resolution · 256 samples' : 'Backend changed'}. Playback paused; camera reset.`;
+      feedback.textContent = `${mode === 'pathtracer' ? 'Ray tracing · native resolution · 256 samples' : activeMode === 'webgpu' ? 'WebGPU' : 'WebGL2'}. Playback paused; camera reset.`;
     } catch (error) {
       if (!stopped) feedback.textContent = `Backend change failed: ${error.message}`;
     } finally {
@@ -211,7 +213,7 @@
         document.querySelector('.model-controls').dataset.open = 'true';
         document.querySelector('#model-menu-toggle').setAttribute('aria-expanded', 'true');
       }
-      selector.value = selectedMode;
+      selector.checked = activeMode === 'pathtracer';
       selector.disabled = stopped;
       if (!stopped) document.querySelector('#compile')?.removeAttribute('disabled');
     }
@@ -322,7 +324,7 @@
         update();
       } catch (error) { feedback.textContent = `Seek failed: ${error.message}`; setOpen(true); }
     }, { signal: events.signal });
-    document.querySelector('#model-backend').addEventListener('change', event => { void switchBackend(event.target.value, readSource); }, { signal: events.signal });
+    document.querySelector('#model-backend').addEventListener('change', event => { void switchBackend(event.target.checked ? 'pathtracer' : 'auto', readSource); }, { signal: events.signal });
     trigger.addEventListener('click', () => setOpen(actions.hidden), { signal: events.signal });
     actions.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');

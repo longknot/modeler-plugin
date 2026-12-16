@@ -145,16 +145,16 @@ It reverses only vertical orbit input; horizontal rotation, pan and zoom keep
 the library mapping. This is a host preference, independent of browser/backend.
 
 
-The Modeler actions menu includes Rendering backend: Automatic, WebGPU raster,
-WebGL2, or Ray tracing. Automatic retains WebGPU-first/WebGL2 fallback; explicit
-choices report failures and retain the prior renderer. Ray tracing uses native
+The Modeler actions menu has one **Ray-tracing** checkbox. It starts unchecked.
+Leave it off for automatic raster rendering (WebGPU with WebGL2 fallback).
+Check it to request WebGPU ray tracing. A failed switch restores the previous
+checkbox state and renderer and shows an error. Ray tracing uses native
 CSS-size × devicePixelRatio canvas pixels (no DPR cap/downsampling), progressive
 shadows, neutral environment lighting, and 256 samples for preview and PNG capture. A stable scene refines
 progressively; camera movement or animation restarts accumulation. Switching
 recompiles current source, resets camera/time and pauses playback. Invalid source
 or initialization failure keeps the old renderer; editor text is preserved.
-Menu acquisition timeouts also keep the current renderer; startup Automatic
-mode retains its original WebGL2 timeout fallback.
+Menu acquisition timeouts also keep the current renderer; automatic startup retains its original WebGL2 timeout fallback.
 Cold ray-tracing shader acquisition may take up to 60 seconds; raster acquisition
 has a 10-second budget. Selection is session-local. Restart animation is removed
 from the menu; seek to the beginning and press Play instead. Preserve these

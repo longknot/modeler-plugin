@@ -89,7 +89,11 @@ Preserve `attachOrbitControls(view, canvas, { invertY: true })` so vertical
 mouse rotation matches the webapp. Do not add browser/backend-specific flips.
 
 
-Preserve the backend selector and its CDN factories. Ray tracing uses uncapped
+Keep the compact menu and its single native **Ray-tracing** checkbox. Start
+unchecked for automatic WebGPU raster with WebGL2 fallback. Check to enable
+ray tracing and uncheck to return to automatic raster. Restore the checkbox
+on failure. Keep the 14px text, 44px targets and divider after Reset camera.
+Preserve the CDN factories. Ray tracing uses uncapped
 native DPR, progressive shadows, neutral environment lighting and 256 samples
 for preview/capture. Switches reset camera/time and pause playback; failures
 retain the previous renderer. Keep Restart out of the menu (seek to zero and
