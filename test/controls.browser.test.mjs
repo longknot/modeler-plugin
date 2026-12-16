@@ -130,3 +130,98 @@ for(const asset of ['embedded-viewer.html','viewer.html']) {
   });
  });
 }
+
+test('[PLG-R019] [PLG-R020] compact parameters follow focus, hover and theme, and recompile at the current pose', async () => {
+  await harness('embedded-viewer.html', 'webgl2', false, async ({ page, origin, html }) => {
+    const panel = page.locator('#parameters');
+    assert.equal(await panel.isVisible(), false, 'No panel without parameters');
+    const source = animated.replace('duration 2', [
+      'param int Rings = 3 [3, 12]',
+      'param float Scale = 1 [0.5, 2]',
+      'param bool Gloss = true',
+      'param enum Style = warm { warm, cool }',
+      'param int Offset = 1',
+      'duration 2',
+    ].join('\n')).replace('BALL {', '$Rings*{x 1} BALL {');
+    await page.route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: payload(html, 'model-source', source) }));
+    await page.goto(origin);
+    await page.waitForFunction(() => document.querySelector('canvas').dataset.state === 'compiled');
+    const rings = page.getByRole('slider', { name: 'Rings' });
+    const theme = () => panel.evaluate(el => getComputedStyle(el).backgroundColor);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.mouse.move(-10, -10);
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
+    await page.locator('canvas').hover();
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).pointerEvents), 'auto');
+    const dark = await theme();
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    assert.notEqual(await theme(), dark);
+    await page.evaluate(() => dispatchEvent(new CustomEvent('openai:set_globals', { detail: { globals: { theme: 'dark' } } })));
+    assert.equal(await theme(), dark);
+    const geometry = () => page.evaluate(() => testView.exportSTL().byteLength);
+    const before = await geometry();
+    await page.getByRole('button', { name: 'Play animation' }).click();
+    const camera = await page.evaluate(() => {
+      tick(500);
+      testView.orbit(0.1, 0.1);
+      return testView.getCamera();
+    });
+    await page.mouse.move(-10, -10);
+    await rings.focus();
+    assert.equal(await page.locator('.model-controls').evaluate(el => getComputedStyle(el).opacity), '1');
+    await rings.press('ArrowRight');
+    assert.equal(await rings.inputValue(), '4');
+    assert.equal(await panel.locator('output').first().textContent(), '4');
+    assert.ok(await geometry() > before);
+    assert.deepEqual(await page.evaluate(() => testView.getCamera()), camera);
+    assert.deepEqual(await page.evaluate(() => [probe.current, pendingFrames(), probe.orbits]), [0.5, 1, 1]);
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    await page.getByRole('slider', { name: 'Scale' }).fill('1.5');
+    await page.getByRole('checkbox', { name: 'Gloss' }).uncheck();
+    await page.getByRole('combobox', { name: 'Style' }).selectOption('cool');
+    await page.getByRole('spinbutton', { name: 'Offset' }).fill('8');
+    await page.keyboard.press('Tab');
+    const values = { Rings: 4, Scale: 1.5, Gloss: false, Style: 'cool', Offset: 8 };
+    assert.deepEqual(await page.evaluate(() => testView.getParamValues()), values);
+    assert.deepEqual(await page.evaluate(() => [probe.current, pendingFrames()]), [0.5, 0]);
+    await page.evaluate(() => {
+      const compile = testView.compile.bind(testView);
+      testView.compile = source => testView.getParamValues().Rings === 5
+        ? { ok: false, diagnostics: [{ message: 'Rejected edit' }] } : compile(source);
+    });
+    await rings.press('ArrowRight');
+    assert.match(await page.locator('#model-action-status').textContent(), /Rejected edit/);
+    assert.deepEqual(await page.evaluate(() => testView.getParamValues()), values);
+    await page.keyboard.press('Escape');
+    assert.equal(await rings.inputValue(), '4');
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    assert.equal(await rings.isDisabled(), true);
+  });
+});
+
+test('[PLG-R019] [PLG-R020] touch parameters fit a short pane and respect the initial host theme', async () => {
+  await harness('embedded-viewer.html', 'webgl2', true, async ({ page, origin, original }) => {
+    const source = JSON.parse(await page.locator('#model-source').textContent());
+    const params = Array.from({ length: 10 }, (_, i) => 'param int Count' + i + ' = 1 [1, 9]');
+    const html = payload(payload(original, 'model-source', source.replace('duration 2', [...params, 'duration 2'].join('\n'))),
+      'viewer-options', { animation: true, layout: 'pane' });
+    await page.route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.addInitScript(() => { window.openai = { theme: 'dark' }; });
+    await page.setViewportSize({ width: 320, height: 260 });
+    await page.goto(origin);
+    const toggle = page.getByRole('button', { name: 'Parameters' });
+    const panel = page.locator('#parameters');
+    await toggle.waitFor();
+    assert.equal(await panel.isVisible(), false);
+    await toggle.tap();
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).colorScheme), 'dark');
+    assert.ok(await panel.evaluate(el => el.scrollHeight > el.clientHeight));
+    const bounds = await panel.boundingBox();
+    assert.ok(bounds.y + bounds.height <= (await page.locator('.model-playback').boundingBox()).y);
+    await page.getByRole('slider', { name: 'Count9' }).tap();
+    assert.ok(await page.evaluate(() => testView.getParamValues().Count9 > 1));
+    await toggle.tap();
+    assert.equal(await panel.isVisible(), false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 260);
+  });
+});

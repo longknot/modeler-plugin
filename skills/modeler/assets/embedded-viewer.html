@@ -5,47 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modeler scene</title>
   <style>
-    html, body { margin: 0; padding: 0; overflow-x: hidden; background: #101722; color: #edf2f7; font: 16px system-ui, sans-serif; }
-    #preview { width: 100%; height: 480px; }
+    :root {
+      color-scheme: light dark;
+      --surface: light-dark(#fff, #2f2f2f);
+      --ink: light-dark(#171717, #f5f5f5);
+      --edge: light-dark(#0002, #ffffff24);
+      --hover: light-dark(#f0f0f0, #424242);
+      --link: light-dark(#0759b6, #9aceff);
+    }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; background: light-dark(#fff, #000); color: var(--ink); font: 16px system-ui, sans-serif; }
+    #preview { position: relative; overflow: hidden; width: 100%; height: 480px; }
+    #preview.pane { position: fixed; inset: 0; height: auto; }
     canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-    #error { position: absolute; z-index: 3; inset: 12px 68px 12px 12px; height: fit-content; padding: 16px; background: #18212b; border: 1px solid #718096; border-radius: 8px; }
+    #error { position: absolute; z-index: 3; inset: 12px 68px 12px 12px; height: fit-content; max-height: calc(100% - 110px); overflow: auto; padding: 16px; }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; }
-    a { color: #9aceff; }
-    .model-viewport { position: relative; overflow: hidden; }
-    .model-controls { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
-    .model-viewport:hover .model-controls, .model-controls:focus-within, .model-controls[data-open="true"] { opacity: 1; pointer-events: auto; }
-    .model-controls button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 6px; color: #edf2f7; background: #18212b; font: inherit; text-align: left; cursor: pointer; }
-    .model-controls button:hover:not(:disabled) { background: #304357; }
-    .model-controls button:disabled { opacity: .45; cursor: default; }
-    .model-controls button:focus-visible { outline: 2px solid #9aceff; outline-offset: -3px; }
-    .model-controls #model-menu-toggle { justify-content: center; min-width: 44px; flex-shrink: 0; background: #2f2f2f; border-radius: 12px; box-shadow: 0 2px 8px #0006; }
-    .model-controls svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+    a { color: var(--link); }
+
+    .model-controls { position: absolute; inset: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; opacity: 0; pointer-events: none; transition: opacity 160ms ease; font: 14px/1.35 system-ui, sans-serif; accent-color: var(--ink); }
+    .model-viewport:hover .model-controls, .model-controls:focus-within, .model-controls[data-open="true"] { opacity: 1; }
+    .model-viewport:hover .model-controls > *, .model-controls:focus-within > *, .model-controls[data-open="true"] > * { pointer-events: auto; }
     .model-controls [hidden] { display: none !important; }
-    #model-actions { display: flex; flex-direction: column; width: 192px; max-width: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 5px; border: 1px solid #ffffff24; border-radius: 14px; background: #2f2f2f; color: #f5f5f5; font: 14px/1.35 system-ui, sans-serif; box-shadow: 0 6px 24px #0005; color-scheme: dark; }
-    #model-actions button, #model-actions label { display: flex; align-items: center; gap: 10px; width: 100%; flex-shrink: 0; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
-    #model-actions button:hover:not(:disabled), #model-actions label:hover:has(:enabled), .model-controls #model-menu-toggle:hover { background: #424242; }
+    .model-controls button { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 9px; color: inherit; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+    .model-controls button:disabled { opacity: .45; cursor: default; }
+    .model-controls :focus-visible { outline: 2px solid var(--link); outline-offset: -3px; }
+    .model-controls svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+    #error, #model-menu-toggle, #model-actions, #parameters-toggle, #parameters, .model-playback {
+      background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 12px #0002;
+    }
+    #model-menu-toggle { justify-content: center; min-width: 44px; flex-shrink: 0; padding: 0; }
+    #model-actions { display: flex; flex-direction: column; width: 192px; max-width: 100%; max-height: calc(100% - 112px); min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 5px; }
+    #model-actions button, #model-actions label { display: flex; align-items: center; gap: 10px; width: 100%; flex-shrink: 0; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: 9px; cursor: pointer; }
+    .model-controls button:hover:not(:disabled), #model-actions label:hover:has(:enabled), #model-menu-toggle:hover, #parameters-toggle:hover { background: var(--hover); }
     #model-actions label:has(:disabled) { opacity: .5; cursor: default; }
-    #model-actions label:has(:focus-visible) { outline: 2px solid #eee; outline-offset: -2px; }
+    #model-actions label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
     #model-actions svg { width: 18px; height: 18px; }
-    #model-backend { width: 16px; height: 16px; margin: 0 1px; accent-color: white; cursor: inherit; }
-    #model-actions hr { flex: none; margin: 3px 9px; border: 0; border-top: 1px solid #ffffff24; }
+    .model-controls input[type=checkbox] { width: 16px; height: 16px; margin: 0 1px; cursor: inherit; }
+    #model-actions hr { flex: none; margin: 3px 9px; border: 0; border-top: 1px solid var(--edge); }
     #model-action-status { margin: 0; padding: 0 6px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
     #model-action-status:empty { display: none; }
-    @media (hover: none), (pointer: coarse) { .model-controls { opacity: 1; pointer-events: auto; } }
-    @media (prefers-reduced-motion: reduce) { .model-controls { transition: none; } }
 
-    .model-controls { left: 12px; bottom: 12px; pointer-events: none !important; }
-    .model-controls > button, .model-controls > #model-actions, .model-controls > .model-playback { pointer-events: none; }
-    .model-viewport:hover .model-controls > *, .model-controls:focus-within > *, .model-controls[data-open="true"] > * { pointer-events: auto !important; }
-    #model-actions { max-height: calc(100% - 112px); }
-    .model-playback { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: linear-gradient(transparent, #101722ed); }
-    .model-playback button { min-width: 44px; justify-content: center; padding: 10px; background: transparent; }
+    #parameters-toggle { display: none; position: absolute; top: 0; left: 0; }
+    #parameters { position: absolute; left: 0; top: 0; width: min(292px, 100% - 52px); max-height: min(55%, 100% - 62px); box-sizing: border-box; min-width: 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 2px 14px; }
+    #parameters:empty, .model-controls[data-open="true"] #parameters { display: none; }
+    #parameters label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+    #parameters label + label { border-top: 1px solid var(--edge); }
+    #parameters span { margin-right: auto; max-width: 45%; }
+    #parameters input, #parameters select { min-width: 0; margin: 0; font: inherit; }
+    #parameters input[type=range] { flex: 1; height: 44px; }
+    #parameters input[type=number], #parameters select { max-width: 50%; min-height: 32px; border-radius: 6px; border: 1px solid var(--edge); }
+    #parameters output { font-variant-numeric: tabular-nums; text-align: right; }
+    #parameters input[step="any"] + output { min-width: 7ch; }
+
+    .model-playback { position: absolute; bottom: 0; align-self: center; width: min(100%, 640px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; }
+    .model-playback button { min-width: 44px; justify-content: center; padding: 10px; }
     .model-playback button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #model-seek { flex: 1; min-width: 0; min-height: 44px; margin: 0; accent-color: #9aceff; }
-    #model-seek:focus-visible { outline: 2px solid #9aceff; outline-offset: -2px; }
-    #model-time { font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    @media (hover: none), (pointer: coarse) { .model-controls > * { pointer-events: auto !important; } }
-
+    #model-seek { flex: 1; min-width: 0; min-height: 44px; margin: 0; }
+    #model-time { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    @media (hover: none), (pointer: coarse) {
+      .model-controls { opacity: 1; }
+      .model-controls > * { pointer-events: auto; }
+      #parameters-toggle { display: flex; }
+      #parameters-toggle[aria-expanded="false"] + #parameters { display: none; }
+      #parameters { top: 50px; width: min(292px, 100%); max-height: calc(100% - 112px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .model-controls { transition: none; } }
   </style>
 </head>
 <body>
@@ -73,6 +96,8 @@
 <button type="button" data-action="png" disabled title="Export last compiled pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-image"></use></svg><span>Export PNG</span></button>
 <p id="model-action-status" role="status" aria-live="polite"></p>
 </div>
+<button type="button" id="parameters-toggle" aria-expanded="false" aria-controls="parameters" hidden>Parameters</button>
+<fieldset id="parameters" aria-label="Model parameters"></fieldset>
 <div class="model-playback" role="group" aria-label="Animation playback"><button type="button" data-action="play" disabled aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#model-icon-play"></use></svg><span>Play animation</span></button><input id="model-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Animation position" disabled><output id="model-time" aria-hidden="true">0:00 / 0:00</output></div>
 </div>
 <section id="error" hidden>
@@ -81,8 +106,8 @@
 </section>
 </div>
 <!-- Replace only this JSON string; escape less-than characters as \u003c. -->
-<script id="model-source" type="application/json">"startshape FLOWER\nlightrule STUDIO\n\nrule FLOWER {\n  R .95 G .55 B .2\n  12*{rz 30} BALL { x 1 s .18 }\n}\n\nrule STUDIO {\n  KEY {}\n  FILL {}\n  RIM {}\n}\n\nrule KEY {\n  R 1 G .95 B .85\n  LIGHT { x 3 y 4 z 5 }\n}\n\nrule FILL {\n  R .4 G .5 B .7\n  LIGHT { x -4 y 2 z 3 }\n}\n\nrule RIM {\n  R .7 G .8 B 1\n  LIGHT { x 0 y 3 z -5 }\n}"</script>
-<!-- Enable only for MDG with a finite positive duration. Playback runs once. -->
+<script id="model-source" type="application/json">"startshape FLOWER\nparam int Petals = 12 [3, 18]\nlightrule STUDIO\n\nrule FLOWER {\n  R .95 G .55 B .2\n  $Petals/$Petals*[rz 360] BALL { x 1 s .18 }\n}\n\nrule STUDIO {\n  KEY {}\n  FILL {}\n  RIM {}\n}\n\nrule KEY {\n  R 1 G .95 B .85\n  LIGHT { x 3 y 4 z 5 }\n}\n\nrule FILL {\n  R .4 G .5 B .7\n  LIGHT { x -4 y 2 z 3 }\n}\n\nrule RIM {\n  R .7 G .8 B 1\n  LIGHT { x 0 y 3 z -5 }\n}"</script>
+<!-- Add "layout":"pane" for linked HTML files only. Autoplay requires a finite positive duration. -->
 <script id="viewer-options" type="application/json">{"autoplay":false}</script>
 <script>
 (() => {
@@ -94,6 +119,9 @@
   const status = document.querySelector('#status');
   const source = JSON.parse(document.querySelector('#model-source').textContent);
   const options = JSON.parse(document.querySelector('#viewer-options').textContent);
+  const parameters = document.querySelector('#parameters');
+  // Inline hosts may grow the iframe to fit its contents. Only file previews opt in.
+  container.classList.toggle('pane', options.layout === 'pane');
   let view;
   let detach;
   let observer;
@@ -109,6 +137,7 @@
   async function switchBackend(mode, readSource) {
     if (switching || stopped || !view) return;
     switching = true;
+    parameters.disabled = true;
     document.querySelector('#compile')?.setAttribute('disabled', '');
     view.pause();
     controls.setPlaying(false);
@@ -154,6 +183,7 @@
         }
         const dpr = actual === 'pathtracer' ? (devicePixelRatio || 1) : rasterDPR();
         next.resize(width, height, dpr);
+        next.setParams(view.getParamValues());
         const result = next.compile(readSource());
         if (!result.ok) throw Error(result.diagnostics.map(d => `${d.code}: ${d.message}`).join('\n'));
         const nextDetach = Modeler.attachOrbitControls(next, surface, { invertY: true });
@@ -189,6 +219,7 @@
       abandoned = true;
       clearTimeout(timer);
       switching = false;
+      parameters.disabled = stopped;
       cancelSwitch = undefined;
       if (!stopped) {
         document.querySelector('#model-actions').hidden = false;
@@ -214,6 +245,12 @@
     const format = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
     const buttons = Object.fromEntries([...root.querySelectorAll('[data-action]')].map(button => [button.dataset.action, button]));
     const events = new AbortController();
+    const setTheme = theme => {
+      if (theme === 'light' || theme === 'dark') document.documentElement.style.colorScheme = theme;
+    };
+    setTheme(window.openai?.theme);
+    window.addEventListener('openai:set_globals', event => setTheme(event.detail?.globals?.theme), { signal: events.signal });
+    const parameterToggle = document.querySelector('#parameters-toggle');
     const downloads = new Map();
     let releaseProgress;
     let disposed = false;
@@ -223,6 +260,7 @@
     let generation = 0;
     const animated = options.animation === true || options.autoplay === true;
     const setOpen = (open, restoreFocus = false) => {
+      parameterToggle.setAttribute('aria-expanded', 'false');
       actions.hidden = !open;
       root.dataset.open = String(open);
       trigger.setAttribute('aria-expanded', String(open));
@@ -244,6 +282,80 @@
       buttons.play.querySelector('use').setAttribute('href', playing ? '#model-icon-pause' : '#model-icon-play');
     };
     const setPlaying = value => { playing = value; update(); };
+    // setParams replaces all overrides. Compilation rebuilds the timeline at zero.
+    const changeParameter = (name, value) => {
+      const previous = view.getParamValues();
+      const position = current;
+      const resume = playing;
+      const apply = values => {
+        view.setParams(values);
+        const result = view.compile(readSource());
+        if (!result.ok) throw Error(result.diagnostics.map(d => d.message).join('\n'));
+        if (position > 0) view.seek(position);
+        if (resume) view.play();
+      };
+      generation++;
+      exportingPNG = false;
+      view.pause();
+      try {
+        apply({ ...previous, [name]: value });
+        feedback.textContent = '';
+        return true;
+      } catch (error) {
+        try {
+          apply(previous);
+          feedback.textContent = `${name}: ${error.message}`;
+          setOpen(true, true);
+        } catch (restoreError) {
+          fail(`Could not restore model: ${restoreError.message}`);
+        }
+        return false;
+      } finally {
+        update();
+      }
+    };
+    const buildParameters = () => {
+      const values = view.getParamValues();
+      for (const { name, type, defaultValue, min, max, items } of view.getParams()) {
+        const row = document.createElement('label');
+        const caption = document.createElement('span');
+        caption.textContent = name;
+        const input = document.createElement(type === 'enum' ? 'select' : 'input');
+        input.setAttribute('aria-label', name);
+        row.append(caption, input);
+        let output;
+        if (type === 'enum') {
+          for (const item of items) input.add(new Option(item, item));
+        } else if (type === 'bool') {
+          input.type = 'checkbox';
+        } else {
+          input.type = min !== null && max !== null ? 'range' : 'number';
+          if (min !== null) input.min = min;
+          if (max !== null) input.max = max;
+          input.step = type === 'int' ? '1' : 'any';
+          if (input.type === 'range') {
+            output = document.createElement('output');
+            output.setAttribute('aria-hidden', 'true');
+            row.append(output);
+          }
+        }
+        let accepted = values[name] ?? defaultValue;
+        const sync = () => {
+          if (type === 'bool') input.checked = accepted;
+          else input.value = accepted;
+          if (output) output.value = String(type === 'int' ? accepted : Number(accepted.toPrecision(5)));
+        };
+        sync();
+        input.addEventListener(output ? 'input' : 'change', () => {
+          if (disposed || switching || !compiled) return;
+          const value = type === 'bool' ? input.checked : type === 'enum' ? input.value : input.valueAsNumber;
+          if (input.validity.valid && input.value !== '' && changeParameter(name, value)) accepted = value;
+          sync();
+        }, { signal: events.signal });
+        parameters.append(row);
+      }
+      parameterToggle.hidden = !parameters.childElementCount;
+    };
     const releaseURL = url => {
       clearTimeout(downloads.get(url));
       downloads.delete(url);
@@ -308,12 +420,21 @@
     }, { signal: events.signal });
     document.querySelector('#model-backend').addEventListener('change', event => { void switchBackend(event.target.checked ? 'pathtracer' : 'auto', readSource); }, { signal: events.signal });
     trigger.addEventListener('click', () => setOpen(actions.hidden), { signal: events.signal });
+    parameterToggle.addEventListener('click', () => {
+      const open = parameterToggle.getAttribute('aria-expanded') !== 'true';
+      setOpen(false);
+      parameterToggle.setAttribute('aria-expanded', String(open));
+    }, { signal: events.signal });
     actions.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (button) void run(button.dataset.action);
     }, { signal: events.signal });
     root.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); setOpen(false, true); }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (parameterToggle.getAttribute('aria-expanded') === 'true') parameterToggle.focus();
+        setOpen(false, document.activeElement !== parameterToggle);
+      }
     }, { signal: events.signal });
     root.addEventListener('focusout', event => {
       if (!root.contains(event.relatedTarget)) setOpen(false);
@@ -326,6 +447,7 @@
     }
     update();
     return {
+      buildParameters,
       setCompiled(value) {
         generation++;
         compiled = value;
@@ -348,6 +470,7 @@
         });
       },
       rendererStopped() {
+        parameters.disabled = true;
         this.setCompiled(false);
         releaseProgress?.();
         releaseProgress = undefined;
@@ -355,6 +478,7 @@
       dispose() {
         if (disposed) return;
         disposed = true;
+        parameterToggle.disabled = true;
         generation++;
         playing = false;
         compiled = false;
@@ -457,6 +581,7 @@
         return;
       }
       controls.setCompiled(true);
+      controls.buildParameters();
       detach = Modeler.attachOrbitControls(view, canvas, { invertY: true });
       observer = new ResizeObserver(resize);
       observer.observe(resizeTarget());

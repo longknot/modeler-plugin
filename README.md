@@ -21,11 +21,18 @@ or permanent toolbar. Compiler and library-loading errors show a text panel and 
 link. Ask for an editable viewer to use `skills/modeler/assets/viewer.html`, which
 retains the source textarea, Compile and Reset camera buttons.
 
-The embedded preview height is deliberately independent of iframe height to
-avoid content-sizing feedback loops. Customize `#preview` with an explicit CSS
-length, not `100%` or `vh`. Its absolutely positioned canvas fills the container;
-container observation and resize deduplication keep drawing-buffer changes from
-driving layout. Real width/DPR changes still resize the drawing buffer.
+The skill requests an **inline preview** by default. Ask to “open in a separate
+pane” for a linked HTML viewer or “show inline and link the viewer” for both.
+The client controls [inline preview availability](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt)
+and [how linked files open](https://learn.chatgpt.com/docs/artifacts-viewer).
+When inline output is unavailable the skill can provide the linked file.
+
+Both outputs use the same template, model and playback settings. Inline output
+omits `layout` in `viewer-options` and keeps the 480px height independent of
+iframe height to avoid content-sizing feedback loops. For a linked file, add
+`"layout":"pane"` to that JSON object to fill the host viewport on both axes.
+The viewer never guesses based on iframe size. Both layouts observe the canvas
+container and deduplicate resizes, including changes in device pixel ratio.
 
 From this folder, run `python3 -m http.server 8080` and open:
 
@@ -78,6 +85,14 @@ Escape, an outside press or leaving the controls with keyboard focus dismisses
 the panel. Small viewports scroll the action list; reduced-motion mode disables
 the fade. The optional editor retains its source, Compile and Reset controls.
 
+In the compact template, hover or tab into the controls to adjust declared MDG
+parameters. On touch, tap **Parameters**. The panel scrolls inside the preview
+and disappears entirely for models without parameters. The example uses a
+Petals slider. Changes keep the current camera and animation position. Download
+MDG keeps the original parameter defaults. Controls use the host's light/dark
+theme when exposed and the browser preference otherwise. Scene colors stay
+as authored.
+
 The playback bar offers Play/Pause and seeking. The panel offers Reset camera, Download MDG, Export STL and
 Export PNG. Source download remains available after loading/compile errors.
 STL/PNG export the last successfully compiled pose; PNG uses canvas pixel size
@@ -124,7 +139,7 @@ which release @latest resolves to. They substitute those local files for the hos
 WebGPU and WebGL2 under a representative CSP allowing inline and jsDelivr scripts.
 They exercise backend selection, initialization rejection/timeouts, isolated
 canvas fallback, late resource cleanup, compilation/rendering, malformed-source diagnostics,
-orbit/pan/zoom, fixed-height layout and auto-sizing host feedback, DPR capping, resizing, cleanup, source
+orbit/pan/zoom, inline and pane layouts, auto-sizing host feedback, DPR capping, resizing, cleanup, source
 escaping and failed/late script loading for both templates. This does
 not verify the deployed URL, native GPU behavior or a ChatGPT client's policies.
 The sample suite also compiles/renders all seven models and four recipes on both

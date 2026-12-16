@@ -5,13 +5,16 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-test('[PLG-R004] compiled compact viewer stays bounded under host autosizing and deduplicates container/DPR changes', async () => {
+test('[PLG-R004] [PLG-R018] inline sizing stays bounded and only explicit pane layout follows frame height', async () => {
   assert.ok(process.env.MODELER_TEST_BUNDLE && process.env.MODELER_PLAYWRIGHT_MODULE, 'Supply matching dist and Playwright paths');
   const { chromium } = await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
   const html = await readFile(new URL('../skills/modeler/assets/embedded-viewer.html', import.meta.url), 'utf8');
   const bundle = await readFile(process.env.MODELER_TEST_BUNDLE, 'utf8');
   const server = createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'text/html' });
+    if (request.url === '/pane' || request.url === '/unknown') {
+      return response.end(html.replace('{"autoplay":false}', JSON.stringify({ autoplay: false, layout: request.url.slice(1) })));
+    }
     response.end(request.url === '/viewer' ? html : '<!doctype html><style>body{margin:0}iframe{display:block;width:640px;height:360px;border:0}</style><iframe src="/viewer"></iframe>');
   });
   let browser;
@@ -73,6 +76,26 @@ test('[PLG-R004] compiled compact viewer stays bounded under host autosizing and
     await frame.evaluate(() => { dispatchEvent(new Event('pagehide')); document.querySelector('#preview').style.width = '300px'; dispatchEvent(new Event('resize')); });
     await frame.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
     assert.equal(await frame.evaluate(() => sizeProbe.resizes), count);
+    // Both surfaces can be iframes, even at the same dimensions.
+    for (const layout of ['unknown', 'pane']) {
+      await frame.goto(new URL('/' + layout, page.url()).href);
+      await frame.waitForFunction(() => document.querySelector('canvas').dataset.state === 'compiled');
+      const height = layout === 'pane' ? 490 : 480;
+      assert.deepEqual(await dimensions(), [390, height, 390, height]);
+    }
+    for (const [width, height] of [[390, 650], [780, 650], [340, 260]]) {
+      await page.locator('iframe').evaluate((el, [w, h]) => {
+        el.style.width = w + 'px';
+        el.style.height = h + 'px';
+      }, [width, height]);
+      await frame.waitForFunction(([w, h]) => {
+        const canvas = document.querySelector('canvas');
+        return canvas.width === w && canvas.height === h;
+      }, [width, height]);
+      assert.deepEqual(await dimensions(), [width, height, width, height]);
+      assert.equal(await frame.evaluate(() => document.documentElement.scrollHeight), height);
+    }
+    assert.deepEqual(await frame.evaluate(() => sizeProbe), { resizes: 4, cameras: 0 });
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

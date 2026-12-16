@@ -11,6 +11,7 @@ test('[PLG-R001] portable manifest discovers a self-contained skill with resolva
   assert.equal(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
   assert.equal(manifest.name, 'modeler');
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(manifest.version, JSON.parse(await read('package.json')).version);
   const allowed = new Set(['$schema', 'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'extensions']);
   for (const key of Object.keys(manifest)) assert.ok(allowed.has(key), `Non-portable manifest key: ${key}`);
   const listing = manifest.extensions?.['com.openai']?.interface;
@@ -100,4 +101,11 @@ test('[PLG-R005] both templates use the latest selector for the GPU module and U
     assert.equal(core, 'https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/modeler.umd.js');
     assert.equal(render, new URL('render.js', core).href);
   }
+});
+
+test('[PLG-R018] skill prefers inline delivery and offers pane and dual output', async () => {
+  const skill = await read('skills/modeler/SKILL.md');
+  assert.match(skill, /Inline \(default\)/);
+  assert.match(skill, /"layout":"pane"/);
+  assert.match(skill, /Both\*\*.*inline.*link/i);
 });

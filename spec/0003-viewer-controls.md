@@ -3,7 +3,7 @@ id: SPEC-0003
 title: Discoverable viewer controls and exports
 status: Approved
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 
 # Discoverable viewer controls and exports
@@ -50,6 +50,9 @@ existing {"autoplay":false} remains the static default.
 - **PLG-R012** (MUST) Viewer control icons MUST be small original SVG drawings authored for this plugin using basic geometric primitives, rather than copied or adapted third-party icon-pack artwork. Only the used drawings MUST be bundled, with their origin recorded in the plugin. Icons MUST use consistent 24-unit viewBoxes and currentColor, require no external requests and be hidden from assistive technology. Distributable viewer HTML MUST contain no Lucide/Feather artwork or icon-pack license/attribution block; removing notices while retaining that third-party artwork MUST NOT be used to satisfy this requirement. Once the original drawings replace all vendored icons, obsolete icon-pack assets and notices MUST be removed from the distributable plugin. Default package checks MUST validate standalone syntax, resolvable local icon references, the original icon inventory and absence of obsolete icon-pack artwork/notices; provenance MUST also receive independent review. Browser checks MUST preserve observable controls/export behavior on WebGPU and WebGL2 plus touch/keyboard/hover behavior. This amendment removes only the third-party icon dependency and its embedded notices; it does not remove any other dependency license obligations or select a license for the plugin.
 
 - **PLG-R013** (MUST) Both viewers MUST put Play/Pause and a labeled native seek range in a bottom viewport overlay, outside the action panel. It MUST follow hover/focus/touch/reduced-motion reveal rules without intercepting canvas input in empty overlay space. Static/failed scenes MUST disable playback/seeking. Optional finite positive viewer-options duration (seconds, matching DSL duration) initializes the seek range for paused animations; public onProgress totals MUST override it once available. Without duration metadata, seeking MUST stay disabled until a positive total is observed. Input MUST seek proportionally within [0,duration] and preserve playback/paused state before the endpoint, including keyboard range input; seeking to duration MUST pause and restore Play. Progress MUST update range/time labels, completion MUST restore Play, recompilation MUST reset progress and teardown MUST disable/unsubscribe controls. The menu retains camera and export actions (SPEC-0004 removes Restart).
+
+- **PLG-R019** (MUST) The compact template MUST render declared MDG parameters as a bounded, scrollable overlay inside the existing controls, absent for models without parameters. Follow PLG-R009 hover, focus and input isolation rules with tap access on touch. Label native controls for int, float, bool and enum using text, respect bounds and show slider values. Changes MUST recompile the unchanged source with merged overrides, preserve camera, playback time and play state for valid edits, invalidate stale exports, and carry overrides through renderer changes. Report rejected edits and restore prior values. Disable interaction after teardown.
+- **PLG-R020** (MUST) Compact controls, native inputs and diagnostics MUST follow light/dark host theme and updates when available, otherwise follow the browser color scheme. Do not require a host API or change the rendered model.
 
 ## Grammar and Interface
 
@@ -105,6 +108,7 @@ no wrong-generation download, and release owned resources. Existing regressions 
 
 | Requirement | Tasks and evidence |
 | --- | --- |
+| PLG-R019, PLG-R020 | test/controls.browser.test.mjs — controls, playback, input isolation, rejection, touch, theme and cleanup. test/selection.browser.test.mjs — overrides across renderer changes. |
 | PLG-R013 | Extend controls browser tests on both backends/templates: overlay independence, range input/keyboard, paused/playing seek, progress, static/teardown, existing hover/touch/isolation checks. |
 | PLG-R009 | Add disclosure/CSS/listeners to both templates; test/controls.browser.test.mjs tests hover/focus/Escape/outside/touch, sizing, reduced motion and canvas event isolation. |
 | PLG-R010 | Track compile/playback UI via explicit metadata and progress subscription; browser suite injects deterministic scheduler for play/pause/restart/completion/recompile/error checks on both backends. |
@@ -151,3 +155,7 @@ new export controls require their own eventual client check after local validati
 - 2026-12-11 — Original-icon amendment Approved under ADR-0009 after authoring checklist self-review and independent spec review PASS. The migration is bounded and testable, preserves control behavior/accessibility and requires replacement artwork rather than removal of required notices. npm run check and git diff --check pass against the unchanged current implementation; these checks do not establish conformance to the pending original-icon amendment. Browser verification is deferred until implementation.
 
 - 2026-12-11 — Owner-authorized latest-tag amendment in SPEC-0001 replaces the active CDN pin wording here with CDN selectors. Controls/accessibility/lifecycle requirements remain unchanged.
+
+- 2026-12-16 — Approved PLG-R019 and PLG-R020 after self-review. The screenshot shows a generated full-width parameter row outside the preview. Use Modeler metadata and existing interaction rules so generated controls stay within the canvas bounds in either compact layout. Source editor behavior is unchanged.
+
+- 2026-12-16 — PLG-R019 and PLG-R020 verified locally in the 17-test browser suite with software Chromium, including live edits, rollback, touch, theme changes and renderer switching. Host theme signals were simulated. The separate icon amendment remains pending.

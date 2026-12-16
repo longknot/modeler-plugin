@@ -5,7 +5,7 @@ import {basename,dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {test} from 'node:test';
 const base='https://cdn.jsdelivr.net/npm/@longknot/modeler@latest/dist/';
-for(const asset of ['embedded-viewer.html','viewer.html'])test(`[PLG-R016] [PLG-R017] ${asset} selects real backends and native 256-sample tracing transactionally`,async()=>{
+for(const asset of ['embedded-viewer.html','viewer.html'])test(`[PLG-R016] [PLG-R017] [PLG-R019] ${asset} selects real backends and native 256-sample tracing transactionally`,async()=>{
  const {chromium}=await import(pathToFileURL(resolve(process.env.MODELER_PLAYWRIGHT_MODULE)).href);
  const dist=dirname(resolve(process.env.MODELER_TEST_BUNDLE)),html=await readFile(new URL(`../skills/modeler/assets/${asset}`,import.meta.url),'utf8');
  const server=createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});r.end(html)});let browser;
@@ -19,10 +19,16 @@ for(const asset of ['embedded-viewer.html','viewer.html'])test(`[PLG-R016] [PLG-
   export async function createWebGPUBackend(c){if(window.rejectBackend)throw Error('Adapter rejected');return raster(c)}
   export async function createWebGPUPathTracerBackend(c,o){window.traceOptions=o;if(window.rejectBackend)throw Error('Adapter rejected');if(window.deferBackend)return new Promise(resolve=>{window.finishBackend=()=>resolve({dispose(){window.lateDisposed=true}})});const b=await tracer(c,o);window.tracer=b;return b}`;
   else body=await readFile(name==='modeler.umd.js'?process.env.MODELER_TEST_BUNDLE:resolve(dist,name),'utf8');
+  if(name==='modeler.umd.js') body+=`
+;(() => {
+  const create = Modeler.createModeler;
+  Modeler.createModeler = options => window.lastView = create(options);
+})();`;
   await route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body});
  });
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}`);
  await page.waitForFunction(()=>document.querySelector('canvas').dataset.state==='compiled'||document.querySelector('#status').textContent==='Compiled');
+ if(asset==='embedded-viewer.html') await page.getByRole('slider',{name:'Petals'}).fill('8');
  await page.locator('canvas').hover();await page.getByRole('button',{name:'Modeler actions',exact:true}).click();
  const select=page.getByRole('checkbox',{name:'Ray-tracing',exact:true});
  assert.equal(await select.isChecked(),false);
@@ -41,9 +47,11 @@ for(const asset of ['embedded-viewer.html','viewer.html'])test(`[PLG-R016] [PLG-
  // Rejected source preserves the current canvas as well.
  if(asset==='viewer.html'){await page.locator('#source').fill('startshape MISSING');await page.evaluate(()=>{window.oldCanvas=document.querySelector('canvas');const s=document.querySelector('#model-backend');s.checked=false;s.dispatchEvent(new Event('change'))});await page.waitForFunction(()=>!document.querySelector('#model-backend').disabled,null,{timeout:75000});assert.equal(await select.isChecked(),true);assert.equal(await page.evaluate(()=>oldCanvas===document.querySelector('canvas')),true);await page.locator('#compile').click();await page.locator('#source').fill(JSON.parse(await page.locator('#model-source').textContent()));await page.evaluate(()=>{const s=document.querySelector('#model-backend');s.checked=false;s.dispatchEvent(new Event('change'))});await page.waitForFunction(()=>!document.querySelector('#model-backend').disabled);assert.equal(await page.locator('#reset').isEnabled(),true);}
  if(asset==='embedded-viewer.html'){
+  assert.deepEqual(await page.evaluate(()=>lastView.getParamValues()),{Petals:8});
   await page.evaluate(()=>{window.rejectBackend=true;const s=document.querySelector('#model-backend');s.checked=false;s.dispatchEvent(new Event('change'))});
   await page.waitForFunction(()=>!document.querySelector('#model-backend').disabled);
   assert.equal(await page.locator('canvas').evaluate(c=>!!c.getContext('webgl2')),true);
+  assert.deepEqual(await page.evaluate(()=>lastView.getParamValues()),{Petals:8});
   await page.evaluate(()=>{window.rejectBackend=false});
  }else assert.equal(await page.locator('canvas').evaluate(c=>!!c.getContext('webgpu')),true);
  assert.equal(await select.isChecked(),false);

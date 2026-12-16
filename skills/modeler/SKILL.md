@@ -24,13 +24,36 @@ parts, vary call-site adjustments and use bounded repetitions. Preserve distinct
 motion wrappers while sharing their geometry. Favor readable structure over
 excessive abstraction.
 
-For a model preview, default to [embedded-viewer.html](assets/embedded-viewer.html):
-a compact single-file HTML SPA with a responsive-width, 480px-high preview.
-Keep this height independent of iframe height: do not replace it with 100%, vh
-or a full-viewport document. The canvas fills its positioned container; observe
-and measure that container, retain resize deduplication and teardown, and use
-an explicit CSS length if a different height is requested. It includes
-studio lighting, orbit/pan/zoom, responsive sizing and visible errors. Use
+## Deliver the preview
+
+Use [embedded-viewer.html](assets/embedded-viewer.html) for the interactive model.
+Honor the user's choice of inline, pane or both. Preserve it across revisions.
+
+- **Inline (default)** — Render the complete HTML directly in the conversation
+  using the client's inline interactive preview capability. If the client
+  provides inline previews through code blocks, use one previewable `html` block
+  for the full document. Omit `layout` from `viewer-options`. When inline is available,
+  omit the separate HTML link unless requested.
+- **Pane** — For a separate viewer or linked HTML file, add `"layout":"pane"`
+  to the existing `viewer-options` JSON and link the finished file. This version
+  fills its window. Use it as the fallback if only a file preview is available
+  and say what was delivered.
+- **Both** — Render inline first and also link a pane copy with the same MDG
+  and playback options. Only the linked file gets the pane setting.
+
+Keep the inline preview responsive in width and fixed at 480 CSS pixels high
+to avoid iframe growth. Preserve the container measurement, resize deduplication
+and teardown in both layouts. Do not infer the layout from window size or iframe
+nesting. For user-adjustable settings, declare bounded MDG parameters such as
+`param int Rings = 12 [3, 12]` and use `$Rings` in the model. Match the default
+value to the scene you describe. The template creates themed controls inside
+the viewport on hover, keyboard focus or touch. Do not append a parameter bar
+below the canvas or create duplicate controls.
+
+## Prepare the model
+
+The compact template includes studio lighting, orbit/pan/zoom, responsive
+sizing and visible errors. Use
 [viewer.html](assets/viewer.html) when the user requests source editing or compiler
 controls alongside the canvas. Preserve the built-in Modeler actions disclosure:
 hidden at rest on a mouse, revealed by hover or keyboard focus, and available
@@ -68,8 +91,7 @@ during model edits. Compiler errors and device loss after startup do not switch
 backends. The UMD core alone defaults to WebGL2; retain the explicit backend
 selection in the template.
 
-Present the resulting complete HTML through the client's supported preview
-mechanism when available. External script/ESM and graphics support remain host dependent;
+External script/ESM and graphics support remain host dependent;
 a skill cannot itself create a preview surface or grant network permissions.
 Embedded SPA rendering in ChatGPT desktop was verified by the owner on
 2026-12-11. Treat embedded preview compatibility as verified for that tested

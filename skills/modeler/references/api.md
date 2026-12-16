@@ -16,6 +16,12 @@ DPR checks, with observer/listener cleanup. Use an explicit CSS length to change
 preview height; avoid html/body height:100%, vh and viewport-height chains in
 content-sized hosts.
 
+For a separate HTML file, set `viewer-options` to e.g.
+`{"autoplay":false,"layout":"pane"}`. Keep any animation and duration fields.
+This fixes the preview edges to the available viewport, including inside a
+fixed-size frame. Inline output omits `layout` even when delivering both.
+This setting controls the viewer dimensions. The client controls placement.
+
 The viewer.html template provides the optional source editor. Dimensions are positive CSS pixels and the
 compact template caps raster DPR at 2 to bound embedded/mobile rendering cost. Both
 retain the detach function returned by attachOrbitControls and disconnect their
@@ -59,9 +65,22 @@ Compiler/validation errors and device loss after startup do not switch backends.
 
 The UMD global has no legacy createView method. The templates use seek(t),
 play(), pause(), exportSTL() and asynchronous exportPNG(width,height) for their
-built-in actions. Add parameter controls through setParams(params)/getParams()
-only when the model needs them and consult the authoritative library docs:
-https://longknot.github.io/modeler-docs/
+built-in actions. The compact template builds its parameter overlay from
+`view.getParams()`. For example, use the following MDG to vary a repeat count.
+
+```text
+startshape FLOWER
+param int Petals = 12 [3, 18]
+rule FLOWER { $Petals/$Petals*[rz 360] BALL { x 1 s .18 } }
+```
+
+Declare meaningful bounds for int/float sliders. Unbounded numbers get numeric
+fields, bool gets a checkbox and enum gets a selection list. Choose readable
+parameter names. Keep the built-in panel inside the preview. It uses host
+light/dark hints when exposed and otherwise follows the browser. The viewer
+merges edits with `getParamValues()` because `setParams()` replaces overrides,
+then recompiles the same source and restores playback. Changes affect the
+rendered pose. Download MDG retains the authored defaults.
 
 The viewer is a browser application. No automatic compiler-diagnostic or camera
 bridge back into the conversation is implemented by this skill.
